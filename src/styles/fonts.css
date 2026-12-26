@@ -1,0 +1,9 @@
+/* All faces are open source (SIL Open Font License). */
+@font-face{font-family:'Familjen Grotesk';font-weight:400 700;font-style:normal;font-display:swap;src:url(/fonts/familjen-grotesk.woff2) format('woff2')}
+@font-face{font-family:'Unbounded';font-weight:200 900;font-style:normal;font-display:swap;src:url(/fonts/unbounded.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-style:normal;font-display:swap;src:url(/fonts/barlow-condensed.woff2) format('woff2')}
+@font-face{font-family:'Gloock';font-weight:400;font-style:normal;font-display:swap;src:url(/fonts/gloock.woff2) format('woff2')}
+@font-face{font-family:'Bodoni Moda';font-weight:600;font-style:italic;font-display:swap;src:url(/fonts/bodoni-moda.woff2) format('woff2')}
+@font-face{font-family:'Archivo';font-weight:100 900;font-style:normal;font-stretch:62% 125%;font-display:swap;src:url(/fonts/archivo.woff2) format('woff2')}
+@font-face{font-family:'League Gothic';font-weight:400;font-style:normal;font-display:swap;src:url(/fonts/league-gothic.woff2) format('woff2')}
+@font-face{font-family:'Onest';font-weight:100 900;font-style:normal;font-display:swap;src:url(/fonts/onest.woff2) format('woff2')}

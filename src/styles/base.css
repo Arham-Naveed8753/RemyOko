@@ -1,0 +1,20 @@
+/* Shared by every page. */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--color-background-body);color:var(--color-text-primary);font:17px/1.5 'Familjen Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+a{color:inherit}
+h1,h2,h3,p,dl,dd,figure{margin:0;color:inherit;font-family:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:4px}
+:root{--out:cubic-bezier(.2,.8,.2,1)}
+svg.logo{display:block;fill:currentColor;overflow:visible}
+
+/* Project and About pages */
+.page{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;background:#fff;color:#15111A;overscroll-behavior:contain}
+.page h2{font-size:clamp(20px,1.7vw,24px);font-weight:600;letter-spacing:-.01em;line-height:1.25}
+
+#toast{position:fixed;left:50%;bottom:28px;z-index:20;transform:translate(-50%,20px);background:#15111A;color:#fff;border-radius:99px;padding:12px 22px;font-weight:600;opacity:0;transition:opacity .2s,transform .3s var(--out);pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
