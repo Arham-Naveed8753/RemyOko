@@ -49,6 +49,10 @@ const home = document.querySelector<HTMLElement>('#home')!;
 /** About is a sheet that slides over the board, which drifts away a little underneath. */
 const SHEET = { duration: 1, ease: curves.sheet, drift: -8 };
 
+/** Phones zoom a project softly in and out of its card. Cutting the page to shape there redraws all of it on every frame. */
+const onPhone = () => home.classList.contains('tall');
+const middle = (box: DOMRect) => `${box.left + box.width / 2}px ${box.top + box.height / 2}px`;
+
 const FULL = 'inset(0px 0px 0px 0px round 0px)';
 
 function inset({ box, radius }: Spot) {
@@ -102,6 +106,11 @@ function open(page: HTMLElement, old: HTMLElement | null) {
     return;
   }
   const from = origin(page, old);
+  if (onPhone()) {
+    timeline.fromTo(page, { opacity: 0, scale: 0.9, transformOrigin: middle(from.box) },
+      { opacity: 1, scale: 1, duration: 0.45, ease: 'power2.out', clearProps: 'opacity,transform,transformOrigin' }, 0);
+    return;
+  }
   timeline.fromTo(page, { clipPath: inset(from) }, { clipPath: FULL, duration: 0.78, ease: curves.open, clearProps: 'clipPath' }, 0);
   const logo = page.querySelector('.lead .logo');
   if (logo && from.logo) {
@@ -140,6 +149,10 @@ function close(page: HTMLElement) {
     return;
   }
   const spot = board.spot(project);
+  if (onPhone()) {
+    timeline.to(page, { opacity: 0, scale: 0.9, transformOrigin: spot ? middle(spot.box) : '50% 50%', duration: 0.3, ease: 'power1.inOut' });
+    return;
+  }
   if (spot) timeline.fromTo(page, { clipPath: FULL }, { clipPath: inset(spot), duration: 0.56, ease: curves.close });
   else timeline.to(page, { yPercent: 100, duration: 0.48, ease: curves.drop });
 }

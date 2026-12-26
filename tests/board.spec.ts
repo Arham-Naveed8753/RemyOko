@@ -98,3 +98,39 @@ test('the Projects heading keeps clear of the cards on laptop screens', async ({
     await expect.poll(gap).toBeGreaterThan(30);
   }
 });
+
+test('on a phone, cards never change shape in view', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'laptop cards keep one shape');
+  await page.goto('/projects');
+  await expect(page.locator('#over')).toHaveClass(/on/);
+  await page.waitForTimeout(500);
+  // notes how visible the board is whenever a card changes height
+  await page.evaluate(() => {
+    const board = document.querySelector('#board')!;
+    const card = document.querySelector<HTMLElement>('.plate')!;
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    let height = card.style.height;
+    new MutationObserver(() => {
+      if (card.style.height === height) return;
+      height = card.style.height;
+      seen.push(Number(getComputedStyle(board).opacity));
+    }).observe(card, { attributeFilter: ['style'] });
+  });
+  const seen = () => page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  await page.locator('.plate[data-id="contact"] .hit').tap();
+  await expectAt(page, 'contact');
+  await expect(page.locator('#board')).toHaveCSS('opacity', '1');
+  await page.locator('#nav').getByText('Projects').tap();
+  await expect(page.locator('#over')).toHaveClass(/on/);
+  await expect(page.locator('#board')).toHaveCSS('opacity', '1');
+  expect(await seen()).toEqual([0, 0]); // once each way, while nothing shows
+
+  // changing your mind halfway still ends in the right place
+  await page.locator('.plate[data-id="contact"] .hit').tap();
+  await page.locator('#nav').getByText('Projects').tap();
+  await page.locator('#nav').getByText('Contact').tap();
+  await expectAt(page, 'contact');
+  await expect(page.locator('#board')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#board')).toHaveCSS('transform', 'none');
+});

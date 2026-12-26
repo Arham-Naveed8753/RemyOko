@@ -103,6 +103,7 @@
 .tall .pitch{position:static;width:auto;padding:0;gap:6px;display:block}.tall .pitch h2{position:relative;padding:22px 22px 0;font-size:36px;line-height:1}
 .tall .pitch .info{display:none}.tall #brief{width:100%;top:66px;padding:12px 22px 18px;gap:12px 10px;grid-template-rows:none}
 .tall.over .pitch h2{transform:scale(1.7)}.tall.over #brief,.tall.over #done{display:none}
+.tall #over{transition-duration:.12s}.tall :is(.pitch h2,.txt .logo,.info,.lasso,.prod){transition:none!important}
 .tall .chip span{min-height:44px;padding:0 14px;font-size:15px}.tall #done{width:100%;padding:22px}
 .tall #steps{left:20px;right:20px;bottom:10px}
 @media(max-width:800px){

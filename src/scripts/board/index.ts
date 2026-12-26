@@ -14,6 +14,7 @@ import { drawThread, type Thread } from './thread';
 const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
 
 const home = $('#home');
+const scene = $('#board');
 const start = $('#start');
 const name = $('.name', start);
 const tail = $('#tail');
@@ -43,6 +44,9 @@ const position = new Spring(); // along the tour, in stops
 const camera: Camera = { x: 0, y: 0, z: 1 };
 /** A straight trip to somewhere further than the next card. */
 let flight: { from: Camera; open: number; done: number } | null = null;
+/** The same trip on a phone, where cards change shape between the two views: one view fades into the other. */
+let fade: gsap.core.Timeline | null = null;
+let holding = false; // the old view stays as it is until it has faded out
 let stop = 0;
 let over = false; // pulled back to show every card
 let open = 1; // 1: cards at their tour positions, 0: gathered for the overview
@@ -111,13 +115,37 @@ function fly() {
     open = over ? 0 : 1;
     return;
   }
+  if (screen.tall) return fadeOver();
   const trip = { from: { ...camera }, open, done: 0 };
   flight = trip;
   gsap.to(trip, { done: 1, duration: 1.1, ease: 'power3.inOut' });
 }
 
+/** Only opacity and scale move, on the board as a whole, so it stays smooth on a phone. */
+function fadeOver() {
+  fade?.kill();
+  holding = true;
+  const closer = over ? -1 : 1;
+  fade = gsap.timeline({ onComplete: () => { fade = null; } })
+    .to(scene, { opacity: 0, scale: 1 + closer * 0.07, duration: 0.2, ease: 'power1.in' })
+    .add(() => {
+      holding = false;
+      cameraX = null;
+      open = over ? 0 : 1;
+      wake();
+    })
+    // a beat for the new view to be drawn while nothing shows
+    .fromTo(scene, { scale: 1 - closer * 0.07 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'power2.out', clearProps: 'opacity,transform', immediateRender: false }, '+=0.05');
+}
+
 /** Ends any flight where it is heading. */
 function land() {
+  if (fade) {
+    fade.kill();
+    fade = null;
+    holding = false;
+    gsap.set(scene, { clearProps: 'opacity,transform' });
+  }
   if (flight) gsap.killTweensOf(flight);
   flight = null;
   cameraX = null;
@@ -143,9 +171,10 @@ function pullBack() {
   wake();
 }
 
-const moving = () => !!flight || Math.abs(position.target - position.value) > 0.07;
+const moving = () => !!flight || !!fade || Math.abs(position.target - position.value) > 0.07;
 
 function tick(_time: number, delta: number) {
+  if (holding) return;
   const dt = clamp(delta / 1000, 0.001, 0.033);
   const view = viewAt(position.value);
   if (flight) {
