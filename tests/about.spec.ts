@@ -163,6 +163,26 @@ test.describe('"How a project goes" moves one card at a time', () => {
     expect(await position(page)).toBeLessThan(first - 100);
   });
 
+  for (const [width, height] of [[1280, 560], [1366, 625], [1536, 730]]) {
+    test(`holds still on a ${width} by ${height} laptop screen`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'laptops only');
+      await page.setViewportSize({ width, height });
+      await page.goto('/about');
+      await expect(page.locator('.way')).toHaveClass(/live/);
+      await justBefore(page, false);
+      const heading = page.getByRole('heading', { name: 'How a project goes' });
+      const tops: number[] = [];
+      for (let card = 1; card <= 4; card++) {
+        await scrollOnce(page, 1, false);
+        expect(await shown(page)).toBe(card);
+        tops.push(Math.round((await heading.boundingBox())!.y));
+        await expect(page.locator('.track li').nth(card - 1)).toBeInViewport({ ratio: 0.99 });
+      }
+      expect(new Set(tops).size).toBe(1);
+      expect(tops[0]).toBeGreaterThan(70); // clear of the menu
+    });
+  }
+
   test('arrow keys do the same', async ({ page, isMobile }) => {
     await page.goto('/about');
     await expect(page.locator('h1')).toBeFocused();

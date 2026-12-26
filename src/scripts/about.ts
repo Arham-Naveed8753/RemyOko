@@ -71,9 +71,11 @@ function steps(page: HTMLElement) {
     const height = page.clientHeight;
     const side = cards[1].offsetLeft - cards[0].offsetLeft > 40; // cards side by side, or stacked
 
-    way.classList.remove('stuck');
+    way.classList.remove('stuck', 'snug');
     way.style.height = '';
-    const stuck = side && !calm.matches && hold.offsetHeight <= height - 90;
+    const fits = () => hold.offsetHeight <= height - 90;
+    if (side && !calm.matches && !fits()) way.classList.add('snug'); // on a short laptop screen
+    const stuck = side && !calm.matches && fits();
     way.classList.toggle('stuck', stuck);
     if (stuck) {
       way.style.height = `${height * 2.7}px`;
@@ -129,6 +131,8 @@ function steps(page: HTMLElement) {
         if (i === 0) return Math.max(wayTop, begin + (reached[0] + 0.02) * distance);
         return begin + (i === cards.length - 1 ? 1 : mix(reached[i], reached[i + 1], 0.5)) * distance;
       });
+    } else if (side) {
+      stops = []; // no room to hold it still: the page just scrolls
     } else {
       // each card in the middle of the screen
       const trackTop = track.getBoundingClientRect().top + top;

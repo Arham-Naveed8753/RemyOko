@@ -25,6 +25,9 @@
 .way{padding-block:clamp(56px,8vw,120px) clamp(80px,11vw,170px);overflow:clip}
 .hold{width:100%}.way.stuck{padding-block:0}.way.stuck .hold{position:sticky;top:76px;height:calc(var(--vh) - 76px);display:flex;flex-direction:column;justify-content:center;padding-bottom:3vh}
 .way.stuck .track{margin-top:clamp(28px,5vh,60px)!important}
+.way.snug h2{font-size:48px}.way.snug .track{margin-top:26px!important}.way.snug .hold{padding-bottom:0}
+.way.snug li{padding:38px 20px 18px}.way.snug li:nth-child(even){margin-top:40px}.way.snug h3{font-size:30px}.way.snug li span{margin-top:3px}
+.way.snug li p{margin-top:12px;font-size:16px;line-height:1.4}.way.snug li .get{margin-top:14px;padding-top:11px;font-size:15px}
 .track{position:relative;margin-top:clamp(36px,5vw,72px)!important}
 .track svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.track path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round}.track .faint{opacity:.4}.track .run{stroke-dasharray:1;stroke-dashoffset:1}
 .track ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,3.4vw,56px);position:relative;align-items:start}
