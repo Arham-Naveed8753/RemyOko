@@ -17,7 +17,7 @@ test('uses the site typeface and the contact address', async ({ page }) => {
   await page.goto('/contact');
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Familjen Grotesk') && f.status === 'loaded'))).toBe(true);
-  await expect(page.locator('.pitch a')).toHaveAttribute('href', 'mailto:arhamnaveed873@gmail.com');
+  await expect(page.locator('.pitch a')).toHaveAttribute('href', 'mailto:arhamnaveed8753@gmail.com');
 });
 
 test('every project image and font is served', async ({ request }) => {
