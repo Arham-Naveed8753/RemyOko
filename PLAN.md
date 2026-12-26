@@ -57,7 +57,7 @@ tests/
 | Wheel and drag handlers | Plain event listeners. `Observer` cannot let the form scroll first, and `notch()` needs every raw event |
 | Line drawing out of the name | A tween on `drawn` |
 | `Thread` class and FAQ loop | A tween on `k` that redraws the path |
-| "How a project goes" | `ScrollTrigger` with `scrub`. The section is held by CSS `position: sticky`, as in the reference, and the line is a tween on `stroke-dashoffset`, so `DrawSVGPlugin` is not needed |
+| "How a project goes" | `ScrollTrigger` with `scrub`. The section is held by CSS `position: sticky`, as in the reference, and the line is a tween on `stroke-dashoffset`, so `DrawSVGPlugin` is not needed. Changed from the reference at the owner's request: one scroll, swipe or key press moves one card (`scripts/step-scroll.ts`), and cards rise into place instead of dropping and swinging |
 | `Turn.spin()` and drag coasting | Tweens on the frame number |
 | Image drift, shelf entrance | `ScrollTrigger` |
 | Page open and close (`el.animate`) | `gsap.fromTo` on `clip-path`, plus the logo moving from card to header |
@@ -97,6 +97,8 @@ All sections, the turntable, copyable colours, type tester, logo construction li
 
 ### 5. About page
 Desk, pinned steps, shelf, fit lists, FAQ, "Start a project" link. Pages still scroll in their own box, as in the reference, so they can open and close over the board. Refresh ScrollTrigger after fonts load.
+**Changed from the reference at the owner's request:** About slides over the board as a sheet in one second, once the page is ready to move.
+
 **Done when:** it matches the reference at both sizes, and going About, Projects, About again leaves no duplicate triggers.
 
 ### 6. Form

@@ -1,5 +1,6 @@
 // Wheel, drag and keys. One scroll, swipe or key press moves one card, never two.
 import { clamp } from '../math';
+import { WheelGate, wheelDelta } from '../wheel';
 
 export interface Tour {
   /** The stop being shown or travelled to; between stops during a drag. */
@@ -23,40 +24,21 @@ const typing = () => document.activeElement?.matches('input, textarea, select') 
 export function listen(home: HTMLElement, board: HTMLElement, tour: Tour) {
   const step = (way: number) => tour.go((tour.over ? 0 : Math.round(tour.target)) + way);
 
-  /* A trackpad keeps sending events after the fingers lift. So while a card travels scrolling is
-     locked, and afterwards the lock waits for the events to fade, or for a clear new push. */
-  const wheel = { sum: 0, last: 0, mean: 0, spent: false };
-  const notch = (delta: number, now: number) => {
-    const size = Math.abs(delta);
-    const quiet = now - wheel.last > 160;
-    const push = size > 24 && size > wheel.mean * 1.9;
-    wheel.last = now;
-    wheel.mean = quiet ? size : wheel.mean * 0.8 + size * 0.2;
-    if (quiet) {
-      wheel.sum = 0;
-      if (!tour.moving()) wheel.spent = false;
-    }
-    if (tour.moving() || (wheel.spent && !push)) return;
-    wheel.spent = false;
-    wheel.sum += delta;
-    if (Math.abs(wheel.sum) < 14) return;
-    const way = Math.sign(wheel.sum);
-    wheel.sum = 0;
-    wheel.spent = true;
+  const gate = new WheelGate(tour.moving, (way) => {
     tour.touched();
     if (tour.over) tour.go(way > 0 ? 1 : 0);
     else step(way);
-  };
+  });
   home.addEventListener('wheel', (event) => {
     if (event.ctrlKey) return; // pinch zoom
-    const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    const delta = wheelDelta(event);
     const box = (event.target as Element).closest('textarea, form');
     if (box && !tour.over && box.scrollHeight > box.clientHeight + 2) {
       const room = delta > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0;
       if (room) return; // let the form scroll first
     }
     event.preventDefault();
-    notch(delta * (event.deltaMode ? 30 : 1), event.timeStamp);
+    gate.push(delta, event.timeStamp);
   }, { passive: false });
 
   let drag: { id: number; x: number; y: number; from: number; locked: boolean } | null = null;

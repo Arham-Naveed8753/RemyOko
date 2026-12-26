@@ -9,6 +9,7 @@ export const curves = {
   open: bezier('open', '.7,0,.15,1'),
   close: bezier('close', '.6,0,.1,1'),
   drop: bezier('drop', '.6,0,.2,1'),
+  sheet: bezier('sheet', '.65,0,.2,1'),
   flood: bezier('flood', '.45,0,.15,1'),
   out: bezier('out', '.2,.8,.2,1'),
 };

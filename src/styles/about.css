@@ -32,13 +32,12 @@
 .track li:nth-child(even){margin-top:clamp(40px,6vw,96px)}
 .track h3{font-size:clamp(28px,2.7vw,42px)}.track span{margin-top:6px;font-weight:600;color:var(--color-text-secondary)}.track p{margin-top:18px;line-height:1.45}
 .track .get{margin-top:20px;padding-top:14px;position:relative;font-size:15px}.track .get::before{content:"";position:absolute;left:0;right:0;top:0;height:1.5px;background:#1D1026;transform-origin:0 0}
-.live li{transform-origin:50% 23px;opacity:0;transform:translateY(-34px) rotate(-7deg) scale(.95);transition:opacity .22s,transform .3s ease-in}
-.live li.on{opacity:1;transform:none;transition:opacity .16s;animation:hang 1.15s both}
-.live li:nth-child(even).on{animation-name:hang2}
-.live .get::before{transform:scaleX(0)}.live .on .get::before{transform:none;transition:transform .6s .35s var(--out)}
-.live .pin{transform:scale(0)}.live .on .pin{transform:none;transition:transform .32s cubic-bezier(.3,1.7,.5,1)}
-@keyframes hang{0%{transform:translateY(-34px) rotate(-8deg) scale(.95);animation-timing-function:cubic-bezier(.4,0,.6,1)}26%{transform:translateY(0) rotate(4.4deg);animation-timing-function:ease-in-out}50%{transform:rotate(-2.4deg);animation-timing-function:ease-in-out}72%{transform:rotate(1.1deg);animation-timing-function:ease-in-out}100%{transform:none}}
-@keyframes hang2{0%{transform:translateY(-34px) rotate(8deg) scale(.95);animation-timing-function:cubic-bezier(.4,0,.6,1)}26%{transform:translateY(0) rotate(-4.4deg);animation-timing-function:ease-in-out}50%{transform:rotate(2.4deg);animation-timing-function:ease-in-out}72%{transform:rotate(-1.1deg);animation-timing-function:ease-in-out}100%{transform:none}}.get b{display:block;font-size:19px;line-height:1.2;letter-spacing:-.015em}
+.live li{transform-origin:50% 23px;opacity:0;transform:translateY(44px) rotate(-2deg);transition:opacity .4s ease,transform .6s ease}
+.live li:nth-child(even){transform:translateY(44px) rotate(2deg)}
+.live li.on{opacity:1;transform:none;transition:opacity .7s ease,transform 1.2s cubic-bezier(.22,1,.36,1)}
+.live .get::before{transform:scaleX(0)}.live .on .get::before{transform:none;transition:transform .9s .3s var(--out)}
+.live .pin{transform:scale(0)}.live .on .pin{transform:none;transition:transform .6s .15s var(--out)}
+.get b{display:block;font-size:19px;line-height:1.2;letter-spacing:-.015em}
 .shelf{position:relative;isolation:isolate;overflow:hidden;background:#fff;padding-block:clamp(64px,8vw,120px) clamp(48px,6vw,90px);transition:color .4s}
 .tints{position:absolute;inset:0;z-index:-1;max-width:none!important}.tints i{position:absolute;inset:0}
 .shelf .ahead{align-items:center;flex-wrap:nowrap}.swap{display:grid;align-items:center}.swap>*{grid-area:1/1;transition:opacity .3s,transform .5s var(--out)}

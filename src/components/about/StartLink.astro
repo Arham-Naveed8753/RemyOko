@@ -9,7 +9,7 @@ const crowd = ['tallorder', 'gulp', 'loafers', 'nightbus', 'softserve', 'pickle'
   <h2>Got something in mind?</h2>
   <a class="counter" href="/contact">
     <span class="crowd" aria-hidden="true">
-      {crowd.map((id, i) => <img src={`/img/card_${id}.webp`} width="1000" height="1000" alt="" data-id={id} style={`--i:${Math.abs(i - 3)}`} />)}
+      {crowd.map((id, i) => <img src={`/img/card_${id}.webp`} width="1000" height="1000" loading="lazy" alt="" data-id={id} style={`--i:${Math.abs(i - 3)}`} />)}
     </span>
     <span class="top">
       <b>Start a project</b>

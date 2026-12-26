@@ -3,7 +3,9 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { drawFrame, FRAMES, loadFrames } from './board/frames';
 import { knot, pullLine, startLine } from './loop-line';
+import { mix } from './math';
 import { calm, curves } from './motion';
+import { stepScroll } from './step-scroll';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -48,7 +50,10 @@ function drawSwash(page: HTMLElement) {
     `C${cx + room * 0.24} ${base} ${box.width - room * 0.2} ${y - r * 1.7} ${box.width + 20} ${y - r * 1.9}`);
 }
 
-/** "How a project goes": the line draws with the scroll, and each card drops onto its pin as the line gets there. */
+/**
+ * "How a project goes": the line draws with the scroll, and each card settles on its pin as the line gets there.
+ * Scrolling goes one card at a time.
+ */
 function steps(page: HTMLElement) {
   const way = one(page, '.way');
   const hold = one(way, '.hold');
@@ -56,9 +61,11 @@ function steps(page: HTMLElement) {
   const run = one<SVGPathElement>(track, '.run');
   const cards = all(track, 'li');
   let draw: gsap.core.Tween | null = null;
+  let stops: number[] = []; // scroll positions that show one more card each
+  const stop = stepScroll(page, () => stops);
 
   /** Measures again and starts over; needed whenever the page changes size. */
-  return () => {
+  const measure = () => {
     draw?.scrollTrigger?.kill();
     draw?.kill();
     const height = page.clientHeight;
@@ -112,6 +119,21 @@ function steps(page: HTMLElement) {
       show(1);
       return;
     }
+    const top = page.scrollTop - page.getBoundingClientRect().top;
+    const wayTop = way.getBoundingClientRect().top + top;
+    const distance = stuck ? (way.offsetHeight - height) * 0.93 + height * 0.4 : track.offsetHeight;
+    if (stuck) {
+      // the first card as the section comes to rest, then halfway from each card to the next, then the whole line
+      const begin = wayTop - height * 0.4;
+      stops = cards.map((_, i) => {
+        if (i === 0) return Math.max(wayTop, begin + (reached[0] + 0.02) * distance);
+        return begin + (i === cards.length - 1 ? 1 : mix(reached[i], reached[i + 1], 0.5)) * distance;
+      });
+    } else {
+      // each card in the middle of the screen
+      const trackTop = track.getBoundingClientRect().top + top;
+      stops = mid.map(([, y]) => trackTop + y - height / 2);
+    }
     draw = gsap.fromTo(run, { strokeDashoffset: 1 }, {
       strokeDashoffset: 0,
       ease: 'none',
@@ -119,9 +141,9 @@ function steps(page: HTMLElement) {
       scrollTrigger: {
         trigger: stuck ? way : track,
         scroller: page,
-        start: stuck ? 'top 40%' : 'top 72%',
-        end: `+=${stuck ? (way.offsetHeight - height) * 0.93 + height * 0.4 : track.offsetHeight}`,
-        scrub: 0.5, // the line follows with a little weight
+        start: stuck ? 'top 40%' : 'top 60%',
+        end: `+=${distance}`,
+        scrub: 0.3, // the line follows with a little weight
       },
     });
     // when measuring again partway down, don't draw it all over again
@@ -129,6 +151,7 @@ function steps(page: HTMLElement) {
     draw.scrollTrigger!.getTween()?.progress(1);
     show(draw.progress());
   };
+  return { measure, stop };
 }
 
 /** The shelf: products land in turn, and the one you reach for takes over the room. */
@@ -285,15 +308,20 @@ function startLink(page: HTMLElement) {
 }
 
 let sizes: ResizeObserver | null = null;
+let stopSteps: (() => void) | null = null;
 
 document.addEventListener('astro:page-load', () => {
   const page = document.querySelector<HTMLElement>('main.about:not([inert])');
   if (!page) return;
-  const drawSteps = steps(page);
+  const way = steps(page);
+  stopSteps = way.stop;
+  let measured = '';
   const measure = () => {
-    if (!page.isConnected || page.inert) return;
+    const size = `${page.clientWidth} ${page.clientHeight} ${document.fonts.status}`;
+    if (!page.isConnected || page.inert || size === measured) return;
+    measured = size;
     drawSwash(page);
-    drawSteps();
+    way.measure();
     ScrollTrigger.refresh();
   };
   measure(); // first, because it changes how tall the page is
@@ -309,5 +337,7 @@ document.addEventListener('astro:page-load', () => {
 document.addEventListener('astro:before-swap', () => {
   sizes?.disconnect();
   sizes = null;
+  stopSteps?.();
+  stopSteps = null;
   ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
 });

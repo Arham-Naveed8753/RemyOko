@@ -108,3 +108,71 @@ test.describe('with reduced motion', () => {
     await expect(page.locator('.shelf')).not.toHaveClass(/wait/);
   });
 });
+
+test.describe('"How a project goes" moves one card at a time', () => {
+  const shown = (page: Page) => page.locator('.track li.on').count();
+  const position = (page: Page) => about(page).evaluate((el) => el.scrollTop);
+
+  /** Close enough that the next scroll runs into the first card. */
+  async function justBefore(page: Page, isMobile: boolean) {
+    await (isMobile ? scrollTo(page, '.track', 0.75) : scrollTo(page, '.way', 0.3));
+    await page.waitForTimeout(500);
+  }
+
+  /** One real scroll: a swipe on a phone, a burst of wheel movement elsewhere. Down is positive. */
+  async function scrollOnce(page: Page, way: number, isMobile: boolean) {
+    const { width, height } = page.viewportSize()!;
+    if (isMobile) {
+      const touch = await page.context().newCDPSession(page);
+      const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+        touch.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: width / 2, y }] });
+      const from = height * (way > 0 ? 0.8 : 0.3);
+      await send('touchStart', from);
+      for (let i = 1; i <= 10; i++) await send('touchMove', from - way * height * 0.05 * i);
+      await send('touchEnd');
+    } else {
+      await page.mouse.move(width / 2, height / 2);
+      for (let i = 0; i < 6; i++) await page.mouse.wheel(0, way * 100);
+    }
+    await page.waitForTimeout(1700);
+  }
+
+  test('down through the cards, on past them, and back', async ({ page, isMobile }) => {
+    await page.goto('/about');
+    await expect(page.locator('.way')).toHaveClass(/live/);
+    await justBefore(page, isMobile);
+    for (let card = 1; card <= 4; card++) {
+      await scrollOnce(page, 1, isMobile);
+      expect(await shown(page)).toBe(card);
+      const at = await position(page);
+      await page.waitForTimeout(300);
+      expect(await position(page)).toBe(at); // at rest, not drifting on
+    }
+    const last = await position(page);
+    await scrollOnce(page, 1, isMobile);
+    expect(await position(page)).toBeGreaterThan(last + 100); // the page scrolls freely again
+
+    await about(page).evaluate((el, y) => { el.scrollTop = y + 200; }, last);
+    await page.waitForTimeout(500);
+    for (const cards of [4, 3, 2, 1]) {
+      await scrollOnce(page, -1, isMobile);
+      expect(await shown(page)).toBe(cards);
+    }
+    const first = await position(page);
+    await scrollOnce(page, -1, isMobile);
+    expect(await position(page)).toBeLessThan(first - 100);
+  });
+
+  test('arrow keys do the same', async ({ page, isMobile }) => {
+    await page.goto('/about');
+    await expect(page.locator('h1')).toBeFocused();
+    await justBefore(page, isMobile);
+    await page.keyboard.press('PageDown'); // runs into the first card and stops there
+    await page.waitForTimeout(1600);
+    for (const cards of [1, 2, 3, 4]) {
+      expect(await shown(page)).toBe(cards);
+      await page.keyboard.press('ArrowDown');
+      await page.waitForTimeout(1600);
+    }
+  });
+});
