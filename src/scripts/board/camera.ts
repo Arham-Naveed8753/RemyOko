@@ -37,7 +37,8 @@ const TALL = {
 
 export function layOut({ width, height, tall }: Screen): Layout {
   const { box: [left, top, right, bottom], at } = tall ? TALL : WIDE;
-  const margin = tall ? { top: 128, bottom: 26, side: 12 } : { top: 150, bottom: 34, side: 28 };
+  const heading = clamp(width * 0.06, 44, 92); // "Projects", sized in board.css as #over
+  const margin = tall ? { top: 128, bottom: 26, side: 12 } : { top: 74 + heading * 1.12 + 36, bottom: 34, side: 28 };
   const inner = width - margin.side * 2;
   const z = Math.min(inner / (right - left), (height - margin.top - margin.bottom) / (bottom - top));
   const spread = clamp(inner / z / (right - left), 1, tall ? 1.7 : 1.3);

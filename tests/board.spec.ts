@@ -83,3 +83,18 @@ test('a project opens from the start page before any scrolling', async ({ page }
   await expect(page).toHaveURL('/work/pickle');
   await expect(page.locator('h1')).toHaveAccessibleName('Pickle');
 });
+
+test('the Projects heading keeps clear of the cards on laptop screens', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones have their own layout');
+  for (const [width, height] of [[1280, 585], [1366, 625], [1440, 780], [1536, 730]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/projects');
+    const gap = () => page.evaluate(() => {
+      const text = document.createRange();
+      text.selectNodeContents(document.querySelector('#over')!);
+      const cards = [...document.querySelectorAll('.plate')].map((card) => card.getBoundingClientRect().top);
+      return Math.min(...cards) - text.getBoundingClientRect().bottom;
+    });
+    await expect.poll(gap).toBeGreaterThan(30);
+  }
+});
