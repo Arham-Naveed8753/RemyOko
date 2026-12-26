@@ -18,23 +18,34 @@ const lasso = loopLine({ width: 1000, height: 330, radius: 92, head: 62 });
     </div>
   </div>
   <form id="brief" class="info" novalidate>
-    <label for="b-name">Your name<input id="b-name" type="text" autocomplete="name" required /></label>
-    <label for="b-email">Email<input id="b-email" type="email" autocomplete="email" required /></label>
+    <label for="b-name">Your name<input id="b-name" name="name" maxlength={brief.limits.name} type="text" autocomplete="name" required /></label>
+    <label for="b-email">Email<input id="b-email" name="email" maxlength={brief.limits.email} type="email" autocomplete="email" required /></label>
     <fieldset>
       <legend>What do you need?</legend>
       {
         brief.needs.map((need, i) => (
-          <label class="chip" for={`b-need${i}`}><input id={`b-need${i}`} type="checkbox" value={need} /><span>{need}</span></label>
+          <label class="chip" for={`b-need${i}`}><input id={`b-need${i}`} type="checkbox" name="needs" value={need} /><span>{need}</span></label>
         ))
       }
     </fieldset>
-    <label for="b-budget">Budget<select id="b-budget">{brief.budgets.map((option) => <option>{option}</option>)}</select></label>
-    <label for="b-when">Timing<select id="b-when">{brief.timings.map((option) => <option>{option}</option>)}</select></label>
-    <label for="b-text" class="full">About the project<textarea id="b-text" required placeholder="We make… and we’re stuck on…"></textarea></label>
+    <label for="b-budget">Budget<select id="b-budget" name="budget">{brief.budgets.map((option) => <option>{option}</option>)}</select></label>
+    <label for="b-when">Timing<select id="b-when" name="timing">{brief.timings.map((option) => <option>{option}</option>)}</select></label>
+    <label for="b-text" class="full">About the project<textarea id="b-text" name="text" maxlength={brief.limits.text} required placeholder="We make… and we’re stuck on…"></textarea></label>
     <div class="full send">
-      <button class="btn" type="submit">Send message <Arrow /></button>
+      <button class="btn" type="submit"><span>Send message</span> <Arrow /></button>
       <p id="b-err" role="alert"></p>
+      <p id="b-failed" role="alert" hidden>Your message didn’t send. Try again, or write to <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
     </div>
+    <div class="trap" aria-hidden="true"><input name="trap" type="text" tabindex="-1" autocomplete="off" /></div>
   </form>
+  <div id="done" class="info" hidden>
+    <h2></h2>
+    <p>Your message has been sent. I’ll reply to <b></b>.</p>
+    <button class="btn" type="button">Write another message</button>
+  </div>
   <a class="hit" draggable="false" href="/contact" aria-label="Start a project"></a>
 </article>
+
+<script>
+  import '../../scripts/board/brief';
+</script>

@@ -103,7 +103,9 @@ Desk, pinned steps, shelf, fit lists, FAQ, "Start a project" link. Pages still s
 
 ### 6. Form
 Astro Action with server-side checks, a hidden trap field for bots, Resend for sending, and the visitor's address as reply-to. Keep the current error text; replace the "email app is open" message with a plain "sent" one. If sending fails, keep what they typed and show the email address.
-Needs `RESEND_API_KEY`, `BRIEF_TO` and `BRIEF_FROM` in the environment, never in the code.
+Needs `RESEND_API_KEY`, `BRIEF_TO` and `BRIEF_FROM` in the environment, never in the code. `.env.example` explains each one.
+There is no domain yet, so mail goes out from Resend's test address, which only delivers to the address the Resend account uses. With a verified domain, only `BRIEF_FROM` changes.
+The Vercel adapter can't preview a site with server code, so `npm run preview` runs `scripts/preview.mjs`, which serves the Vercel build itself. Tests send to a stand-in (`tests/fake-resend.mjs`), never to Resend.
 **Done when:** a test message arrives, and empty, invalid and failed sends each show the right message.
 
 ### 7. Launch
@@ -118,4 +120,4 @@ Everything below is sample content today.
 - [ ] Real projects: name, client, year, problem, what was done, photos, logo as SVG, colours, typeface
 - [ ] How products should be shown. The seven turning objects were made for the sample brands. Real ones need new renders or 36 photos on a turntable; still photos also work, without the turning.
 - [ ] Budget ranges, project timeline, payment terms and FAQ answers
-- [ ] Domain name, Vercel account, Resend account with the domain verified (before phase 6)
+- [ ] Domain name, Vercel account, Resend account (before phase 6; verify the domain there once there is one)

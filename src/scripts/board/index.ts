@@ -270,7 +270,7 @@ function label() {
     link.setAttribute('aria-current', String(current[link.pathname] ?? false));
   });
   cards.forEach(({ el }, i) => el.classList.toggle('here', touring && i + 1 === at));
-  $('#brief').inert = $('.pitch').inert = !(touring && at === last);
+  $('#brief').inert = $('#done').inert = $('.pitch').inert = !(touring && at === last);
 
   steps.classList.toggle('on', touring);
   steps.inert = !touring;

@@ -12,5 +12,20 @@ export default defineConfig({
   ],
   // tests run against a fresh production build, on their own port so a dev server is never picked up.
   // REUSE_SERVER=1 skips the build and uses a preview that is already running there.
-  webServer: { command: 'npm run build && npm run preview -- --port 4322', url: 'http://localhost:4322', timeout: 120_000, reuseExistingServer: !!process.env.REUSE_SERVER },
+  webServer: [
+    {
+      command: 'npm run build && npm run preview -- --port 4322',
+      url: 'http://localhost:4322',
+      timeout: 120_000,
+      reuseExistingServer: !!process.env.REUSE_SERVER,
+      // enquiries go to the stand-in below, whatever .env says
+      env: {
+        RESEND_BASE_URL: 'http://localhost:4399',
+        RESEND_API_KEY: 'test',
+        BRIEF_TO: 'owner@example.com',
+        BRIEF_FROM: 'Test <test@example.com>',
+      },
+    },
+    { command: 'node tests/fake-resend.mjs', url: 'http://localhost:4399', reuseExistingServer: !!process.env.REUSE_SERVER },
+  ],
 });

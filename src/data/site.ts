@@ -12,6 +12,12 @@ export const brief = {
   needs: ['Brand identity', 'Packaging', 'Website', 'App or product', 'Something else'],
   budgets: ['Not sure yet', 'Under $5,000', '$5,000 to $15,000', 'Over $15,000'],
   timings: ['No fixed date', 'Within a month', 'In 2 to 3 months', 'Later this year'],
+  missing: {
+    name: 'Add your name.',
+    email: 'Add an email I can reply to.',
+    text: 'Tell me a little about the project.',
+  },
+  limits: { name: 100, email: 254, text: 5000 },
 } as const;
 
 // x and y say where each thing sits in the desk photograph, in percent

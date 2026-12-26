@@ -45,7 +45,7 @@ export function listen(home: HTMLElement, board: HTMLElement, tour: Tour) {
   let dragged = false;
   board.addEventListener('pointerdown', (event) => {
     if (event.button || !event.isPrimary) return;
-    if (!tour.over && (event.target as Element).closest('form, .pitch a')) return;
+    if (!tour.over && (event.target as Element).closest('form, #done, .pitch a')) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, from: tour.target, locked: tour.moving() };
     dragged = false;
   });
