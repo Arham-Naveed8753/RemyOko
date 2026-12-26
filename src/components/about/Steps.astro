@@ -3,17 +3,16 @@ import { steps } from '../../data/site';
 ---
 
 <section class="way" aria-labelledby="h-way">
-  <div class="hold">
-    <h2 id="h-way">How a project goes</h2>
-    <div class="track">
-      <svg aria-hidden="true"><path class="faint" /><path class="run" pathLength="1" /></svg>
-      <ol>
-        {
-          steps.map(({ title, when, text, get }) => (
-            <li><i class="pin" /><h3>{title}</h3><span>{when}</span><p>{text}</p><p class="get">You get<b>{get}</b></p></li>
-          ))
-        }
-      </ol>
-    </div>
+  <svg class="swash" aria-hidden="true"><path pathLength="1" /></svg>
+  <h2 id="h-way"><span>How a project</span> <span class="end">goes</span></h2>
+  <div class="track">
+    <svg aria-hidden="true"><path class="faint" /><path class="run" pathLength="1" /></svg>
+    <ol>
+      {
+        steps.map(({ title, when, text, get }) => (
+          <li><i class="pin" /><h3>{title}</h3><span>{when}</span><p>{text}</p><p class="get">You get<b>{get}</b></p></li>
+        ))
+      }
+    </ol>
   </div>
 </section>

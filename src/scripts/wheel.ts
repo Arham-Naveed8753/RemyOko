@@ -35,10 +35,4 @@ export class WheelGate {
     this.spent = true;
     this.step(way);
   }
-
-  /** Uses up the scroll in progress, so the rest of it moves nothing. */
-  spend() {
-    this.sum = 0;
-    this.spent = true;
-  }
 }

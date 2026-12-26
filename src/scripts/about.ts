@@ -4,7 +4,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { drawFrame, FRAMES, loadFrames } from './board/frames';
 import { knot, pullLine, startLine } from './loop-line';
 import { calm, curves } from './motion';
-import { stepScroll } from './step-scroll';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,14 +27,14 @@ function desk(page: HTMLElement) {
   });
 }
 
-/** The line that runs out of the name. */
-function drawSwash(page: HTMLElement) {
-  const swash = one<SVGSVGElement>(page, '.swash');
-  const box = one(page, '.hello').getBoundingClientRect();
-  const end = one(page, '.end').getBoundingClientRect();
-  const size = parseFloat(getComputedStyle(one(page, 'h1')).fontSize);
-  const x = end.right - box.left + size * 0.05;
-  const y = end.bottom - box.top - size * 0.3;
+/** The line that runs out of the last word of a big heading. */
+function drawSwash(section: HTMLElement) {
+  const swash = one<SVGSVGElement>(section, '.swash');
+  const box = section.getBoundingClientRect();
+  const end = one(section, '.end'); // its place in the layout, even while the heading is still moving
+  const size = parseFloat(getComputedStyle(end).fontSize);
+  const x = end.offsetLeft + end.offsetWidth + size * 0.05;
+  const y = end.offsetTop + end.offsetHeight - size * 0.3;
   const room = box.width - x;
   swash.style.display = room > 120 ? '' : 'none';
   if (room <= 120) return;
@@ -49,38 +48,28 @@ function drawSwash(page: HTMLElement) {
     `C${cx + room * 0.24} ${base} ${box.width - room * 0.2} ${y - r * 1.7} ${box.width + 20} ${y - r * 1.9}`);
 }
 
-/**
- * "How a project goes": the line draws with the scroll, and each card settles on its pin as the line gets there.
- * Scrolling goes one card at a time.
- */
+/** "How a project goes": plays once. The line runs through the cards, and each settles on its pin as the line gets there. */
 function steps(page: HTMLElement) {
   const way = one(page, '.way');
-  const hold = one(way, '.hold');
   const track = one(way, '.track');
   const run = one<SVGPathElement>(track, '.run');
   const cards = all(track, 'li');
-  let draw: gsap.core.Tween | null = null;
-  let stops: number[] = []; // scroll positions that show one more card each
-  const stop = stepScroll(page, () => stops);
+  const line = { drawn: 0 };
+  let side = true; // cards side by side, or stacked
+  let reached: number[] = []; // how far along the line each card hangs
 
-  /** Measures again and starts over; needed whenever the page changes size. */
+  const show = () => {
+    run.style.strokeDashoffset = String(1 - line.drawn);
+    if (!side) return;
+    cards.forEach((card, i) => {
+      if (line.drawn >= reached[i] && !card.classList.contains('on')) card.classList.add('on');
+    });
+  };
+
+  /** Fits the line to the cards; needed whenever the page changes size. */
   const measure = () => {
-    draw?.scrollTrigger?.kill();
-    draw?.kill();
-    const height = page.clientHeight;
-    const side = cards[1].offsetLeft - cards[0].offsetLeft > 40; // cards side by side, or stacked
-
-    way.classList.remove('stuck', 'snug');
-    way.style.height = '';
-    const fits = () => hold.offsetHeight <= height - 90;
-    if (side && !calm.matches && !fits()) way.classList.add('snug'); // on a short laptop screen
-    const stuck = side && !calm.matches && fits();
-    way.classList.toggle('stuck', stuck);
-    if (stuck) {
-      way.style.height = `${height * 2.7}px`;
-      way.style.setProperty('--vh', `${height}px`);
-    }
-
+    drawSwash(way);
+    side = cards[1].offsetLeft - cards[0].offsetLeft > 40;
     const width = track.offsetWidth;
     const mid = cards.map((card) => [card.offsetLeft + card.offsetWidth / 2, card.offsetTop + card.offsetHeight / 2]);
     let d = `M${mid[0][0]} -30L${mid[3][0]} ${track.offsetHeight}`;
@@ -98,67 +87,30 @@ function steps(page: HTMLElement) {
     one(track, 'svg').setAttribute('viewBox', `0 0 ${width} ${track.offsetHeight}`);
     all<SVGPathElement>(track, 'path').forEach((path) => path.setAttribute('d', d));
 
-    // how far along the line each card hangs
     const length = run.getTotalLength();
-    const reached: number[] = [];
-    const middle: number[] = []; // and where it is halfway across each card
+    reached = [];
     for (let i = 0; i <= 240; i++) {
-      const point = run.getPointAtLength((length * i) / 240);
-      const [x, y] = mid[middle.length] ?? [Infinity, Infinity];
-      if (side ? point.x >= x : point.y >= y) middle.push(i / 240);
-      while (reached.length < cards.length) {
-        const card = cards[reached.length];
-        if (side ? point.x < card.offsetLeft - 6 : point.y < card.offsetTop - 14) break;
-        reached.push(i / 240);
-      }
+      const { x } = run.getPointAtLength((length * i) / 240);
+      while (reached.length < cards.length && x >= cards[reached.length].offsetLeft - 6) reached.push(i / 240);
     }
-
-    const show = (drawn: number) => cards.forEach((card, i) => {
-      // a little slack, so a card at the very tip of the line doesn't flicker
-      card.classList.toggle('on', drawn >= reached[i] || (drawn > reached[i] - 0.03 && card.classList.contains('on')));
-    });
-    way.classList.add('live');
-    if (calm.matches) {
-      run.style.strokeDashoffset = '0';
-      show(1);
-      return;
-    }
-    const top = page.scrollTop - page.getBoundingClientRect().top;
-    const wayTop = way.getBoundingClientRect().top + top;
-    const distance = stuck ? (way.offsetHeight - height) * 0.93 + height * 0.4 : track.offsetHeight;
-    if (stuck) {
-      // the bright line rests behind each card in turn; at the last one it runs on to its end
-      const begin = wayTop - height * 0.4;
-      stops = cards.map((_, i) => {
-        if (i === 0) return Math.max(wayTop, begin + middle[0] * distance);
-        return begin + (i === cards.length - 1 ? 1 : middle[i]) * distance;
-      });
-    } else if (side) {
-      stops = []; // no room to hold it still: the page just scrolls
-    } else {
-      // each card in the middle of the screen
-      const trackTop = track.getBoundingClientRect().top + top;
-      stops = mid.map(([, y]) => trackTop + y - height / 2);
-    }
-    draw = gsap.fromTo(run, { strokeDashoffset: 1 }, {
-      strokeDashoffset: 0,
-      autoRound: false, // the whole line is 1 long; rounded, it would jump from nothing to all of it
-      ease: 'none',
-      onUpdate(this: gsap.core.Tween) { show(this.progress()); },
-      scrollTrigger: {
-        trigger: stuck ? way : track,
-        scroller: page,
-        start: stuck ? 'top 40%' : 'top 60%',
-        end: `+=${distance}`,
-        scrub: 0.3, // the line follows with a little weight
-      },
-    });
-    // when measuring again partway down, don't draw it all over again
-    draw.progress(draw.scrollTrigger!.progress);
-    draw.scrollTrigger!.getTween()?.progress(1);
-    show(draw.progress());
+    show();
   };
-  return { measure, stop };
+
+  measure();
+  way.classList.add('live');
+  if (calm.matches) {
+    way.classList.add('seen');
+    cards.forEach((card) => card.classList.add('on'));
+    line.drawn = 1;
+    show();
+    return measure;
+  }
+  const once = (trigger: HTMLElement, start: string, onEnter: () => void) =>
+    ScrollTrigger.create({ trigger, scroller: page, start, once: true, onEnter });
+  once(way, 'top 65%', () => way.classList.add('seen')); // the heading and its line
+  once(track, 'top 78%', () => gsap.to(line, { drawn: 1, duration: 2.4, ease: 'power1.inOut', onUpdate: show }));
+  cards.forEach((card) => once(card, 'top 82%', () => { if (!side) card.classList.add('on'); }));
+  return measure;
 }
 
 /** The shelf: products land in turn, and the one you reach for takes over the room. */
@@ -232,7 +184,10 @@ function shelf(page: HTMLElement) {
   };
 
   spots.forEach((spot, i) => {
-    spot.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') reachFor(i); });
+    // only when the mouse itself moves, not when scrolling slides a product under it
+    spot.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse' && (event.movementX || event.movementY)) reachFor(i);
+    });
     spot.addEventListener('focus', () => { if (spot.matches(':focus-visible')) reachFor(i); });
   });
   row.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse') reachFor(-1); });
@@ -252,6 +207,17 @@ function shelf(page: HTMLElement) {
     }, 70);
   }, { passive: true });
 
+  // unpack the pictures before they are needed, so the scroll doesn't stop for them
+  ScrollTrigger.create({
+    trigger: root,
+    scroller: page,
+    start: 'top-=150% bottom',
+    once: true,
+    onEnter: () => all<HTMLImageElement>(row, 'img').forEach((photo) => {
+      photo.loading = 'eager';
+      photo.decode().catch(() => {}); // it still shows once it has loaded
+    }),
+  });
   if (!calm.matches) root.classList.add('wait');
   ScrollTrigger.create({
     trigger: root,
@@ -315,23 +281,21 @@ function startLink(page: HTMLElement) {
 }
 
 let sizes: ResizeObserver | null = null;
-let stopSteps: (() => void) | null = null;
 
 document.addEventListener('astro:page-load', () => {
   const page = document.querySelector<HTMLElement>('main.about:not([inert])');
   if (!page) return;
-  const way = steps(page);
-  stopSteps = way.stop;
+  const measureSteps = steps(page);
   let measured = '';
   const measure = () => {
     const size = `${page.clientWidth} ${page.clientHeight} ${document.fonts.status}`;
     if (!page.isConnected || page.inert || size === measured) return;
     measured = size;
-    drawSwash(page);
-    way.measure();
+    drawSwash(one(page, '.hello'));
+    measureSteps();
     ScrollTrigger.refresh();
   };
-  measure(); // first, because it changes how tall the page is
+  measure();
   desk(page);
   shelf(page);
   questions(page);
@@ -344,7 +308,5 @@ document.addEventListener('astro:page-load', () => {
 document.addEventListener('astro:before-swap', () => {
   sizes?.disconnect();
   sizes = null;
-  stopSteps?.();
-  stopSteps = null;
   ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
 });
