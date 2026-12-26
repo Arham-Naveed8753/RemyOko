@@ -183,6 +183,36 @@ test.describe('"How a project goes" moves one card at a time', () => {
     });
   }
 
+  test('the bright line travels to each card and rests there', async ({ page, isMobile }) => {
+    await page.goto('/about');
+    await expect(page.locator('.way')).toHaveClass(/live/);
+    await justBefore(page, isMobile);
+    // every length the bright line has while it moves, from 0 to 1
+    await page.evaluate(() => {
+      const run = document.querySelector<SVGPathElement>('.track .run')!;
+      const seen: number[] = [];
+      Object.assign(window, { seen });
+      new MutationObserver(() => seen.push(1 - parseFloat(run.style.strokeDashoffset))).observe(run, { attributeFilter: ['style'] });
+    });
+    for (let card = 0; card < 3; card++) {
+      await scrollOnce(page, 1, isMobile);
+      const { behind, between } = await page.evaluate((card) => {
+        const run = document.querySelector<SVGPathElement>('.track .run')!;
+        const drawn = 1 - parseFloat(run.style.strokeDashoffset);
+        const tip = run.getPointAtLength(run.getTotalLength() * drawn);
+        const { x, y } = new DOMPoint(tip.x, tip.y).matrixTransform(run.getScreenCTM()!);
+        const box = document.querySelectorAll('.track li')[card].getBoundingClientRect();
+        const seen = (window as unknown as { seen: number[] }).seen.splice(0);
+        return {
+          behind: x > box.left && x < box.right && y > box.top && y < box.bottom,
+          between: new Set(seen.map((length) => length.toFixed(3))).size,
+        };
+      }, card);
+      expect(behind).toBe(true);
+      expect(between).toBeGreaterThan(5); // it moves there; it doesn't jump
+    }
+  });
+
   test('arrow keys do the same', async ({ page, isMobile }) => {
     await page.goto('/about');
     await expect(page.locator('h1')).toBeFocused();

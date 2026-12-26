@@ -3,7 +3,6 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { drawFrame, FRAMES, loadFrames } from './board/frames';
 import { knot, pullLine, startLine } from './loop-line';
-import { mix } from './math';
 import { calm, curves } from './motion';
 import { stepScroll } from './step-scroll';
 
@@ -102,8 +101,11 @@ function steps(page: HTMLElement) {
     // how far along the line each card hangs
     const length = run.getTotalLength();
     const reached: number[] = [];
-    for (let i = 0; i <= 240 && reached.length < cards.length; i++) {
+    const middle: number[] = []; // and where it is halfway across each card
+    for (let i = 0; i <= 240; i++) {
       const point = run.getPointAtLength((length * i) / 240);
+      const [x, y] = mid[middle.length] ?? [Infinity, Infinity];
+      if (side ? point.x >= x : point.y >= y) middle.push(i / 240);
       while (reached.length < cards.length) {
         const card = cards[reached.length];
         if (side ? point.x < card.offsetLeft - 6 : point.y < card.offsetTop - 14) break;
@@ -125,11 +127,11 @@ function steps(page: HTMLElement) {
     const wayTop = way.getBoundingClientRect().top + top;
     const distance = stuck ? (way.offsetHeight - height) * 0.93 + height * 0.4 : track.offsetHeight;
     if (stuck) {
-      // the first card as the section comes to rest, then halfway from each card to the next, then the whole line
+      // the bright line rests behind each card in turn; at the last one it runs on to its end
       const begin = wayTop - height * 0.4;
       stops = cards.map((_, i) => {
-        if (i === 0) return Math.max(wayTop, begin + (reached[0] + 0.02) * distance);
-        return begin + (i === cards.length - 1 ? 1 : mix(reached[i], reached[i + 1], 0.5)) * distance;
+        if (i === 0) return Math.max(wayTop, begin + middle[0] * distance);
+        return begin + (i === cards.length - 1 ? 1 : middle[i]) * distance;
       });
     } else if (side) {
       stops = []; // no room to hold it still: the page just scrolls
@@ -140,6 +142,7 @@ function steps(page: HTMLElement) {
     }
     draw = gsap.fromTo(run, { strokeDashoffset: 1 }, {
       strokeDashoffset: 0,
+      autoRound: false, // the whole line is 1 long; rounded, it would jump from nothing to all of it
       ease: 'none',
       onUpdate(this: gsap.core.Tween) { show(this.progress()); },
       scrollTrigger: {
