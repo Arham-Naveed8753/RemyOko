@@ -3,13 +3,13 @@ import { brief, site } from '../../data/site';
 import { loopLine } from '../../scripts/loop-line';
 import Arrow from '../Arrow.astro';
 
-const lasso = loopLine({ width: 1000, height: 330, radius: 92 });
+const lasso = loopLine({ width: 1000, height: 330, radius: 92, head: 62 });
 ---
 
 <article class="plate brief" data-id="contact" data-name="Start a project" style="--bg:#fff;--ink:#1D1026">
   <div class="face"></div>
   <i class="pin"></i>
-  <svg class="lasso" viewBox="0 0 1000 330" aria-hidden="true"><path d={lasso} /></svg>
+  <svg class="lasso" viewBox="0 0 1000 330" aria-hidden="true"><path d={lasso} /><path /></svg>
   <div class="pitch">
     <h2>Start a project</h2>
     <div class="info">

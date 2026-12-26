@@ -52,9 +52,9 @@ tests/
 | In the reference | Becomes |
 |---|---|
 | `tick()` with its own frame loop | A function on `gsap.ticker`, added when something moves and removed at rest |
-| `tour.p` spring | `gsap.to(tour, {p})`, about 0.9s, `power3.out`, `overwrite: true` |
+| `tour.p` spring | A tween with an ease that follows the same spring exactly, so moves start gently and keep their speed when redirected |
 | `fly()` and `tour.jump` | A tween from the current camera to the target, keeping the pull-back on long trips |
-| Wheel and drag handlers | `Observer` |
+| Wheel and drag handlers | Plain event listeners. `Observer` cannot let the form scroll first, and `notch()` needs every raw event |
 | Line drawing out of the name | A tween on `drawn` |
 | `Thread` class and FAQ loop | A tween on `k` that redraws the path |
 | "How a project goes" | `ScrollTrigger` with `pin` and `scrub`, line drawn by `DrawSVGPlugin` |

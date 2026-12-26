@@ -14,7 +14,7 @@ const atStart = Astro.url.pathname === '/';
 ---
 
 <div id="home" class:list={[{ 'at-start': atStart }]} transition:persist="home">
-  <div id="board" role="region" aria-label="Portfolio. Follow the line through the projects.">
+  <div id="board" role="region" aria-label="Portfolio. Scroll or use the arrow keys to follow the line through the projects.">
     <canvas id="pegs" aria-hidden="true"></canvas>
     <section id="start" aria-label="Start">
       <p class="name" aria-hidden="true"><span>{first}</span> <span id="tail">{last}</span></p>
@@ -38,8 +38,10 @@ const atStart = Astro.url.pathname === '/';
   <p id="over" aria-hidden="true">Projects</p>
   <Nav />
   <Steps />
+  <div id="peek" aria-hidden="true"><img alt="" /></div>
 </div>
 
 <script>
+  import '../../scripts/swap';
   import '../../scripts/board/index';
 </script>

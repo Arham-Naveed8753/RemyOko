@@ -25,6 +25,6 @@ const { id, data } = Astro.props.project;
       <span class="btn">View project <Arrow /></span>
     </div>
   </div>
-  <div class="prod"><img src={`/img/card_${id}.webp`} alt="" draggable="false" /></div>
+  <div class="prod"><img src={`/img/card_${id}.webp`} alt="" draggable="false" /><canvas width="560" height="560"></canvas></div>
   <a class="hit" draggable="false" href={`/work/${id}`} aria-label={`${data.name}. ${data.line}`}></a>
 </article>

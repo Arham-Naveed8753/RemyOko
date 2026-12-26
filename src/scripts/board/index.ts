@@ -1,7 +1,14 @@
 // The board. It is kept across page changes, so this runs once per visit.
-import { clamp } from '../math';
-import { CARD, layOut, type Layout, type Screen } from './camera';
-import { drawBoard, type Stretch } from './draw';
+import { navigate } from 'astro:transitions/client';
+import { gsap } from 'gsap';
+import { pullLine } from '../loop-line';
+import { clamp, mix } from '../math';
+import { calm, Spring } from '../motion';
+import { CARD, layOut, type Camera, type Layout, type Screen } from './camera';
+import { drawBoard } from './draw';
+import { drawFrame, loadFrames } from './frames';
+import { listen } from './input';
+import { hidePeek, watchPeek } from './peek';
 import { drawThread, type Thread } from './thread';
 
 const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
@@ -18,16 +25,38 @@ const goButton = $<HTMLButtonElement>('#go');
 const steps = $('#steps');
 const prev = $<HTMLButtonElement>('#prev');
 const next = $<HTMLButtonElement>('#next');
-const cards = [...document.querySelectorAll<HTMLElement>('.plate')];
-const last = cards.length; // stop 0 is the start page, stop n is card n
 const pegColour = getComputedStyle(document.documentElement).getPropertyValue('--peg-hole');
 
+const cards = [...document.querySelectorAll<HTMLElement>('.plate')].map((el) => ({
+  el,
+  id: el.dataset.id!,
+  label: el.dataset.name!,
+  product: el.querySelector('canvas')?.getContext('2d'),
+  height: 0,
+  frame: 0,
+  angle: 0,
+  spin: 0,
+}));
+const last = cards.length; // stop 0 is the start page, stop n is card n
+
+const position = new Spring(); // along the tour, in stops
+const camera: Camera = { x: 0, y: 0, z: 1 };
+/** A straight trip to somewhere further than the next card. */
+let flight: { from: Camera; open: number; done: number } | null = null;
 let stop = 0;
 let over = false; // pulled back to show every card
+let open = 1; // 1: cards at their tour positions, 0: gathered for the overview
+let drawn = 0; // how much of the line has been drawn, in points
+let intro: gsap.core.Tween | null = null;
+let cameraX: number | null = null; // last frame's, to know how fast it moves; null after a cut
+let active = true;
+let ticking = false;
 let screen: Screen;
 let layout: Layout;
 let near: Thread;
 let far: Thread;
+
+/* ---------- layout ---------- */
 
 function measure() {
   const width = home.clientWidth;
@@ -54,78 +83,226 @@ function measure() {
   far = drawThread(layout.far, layout.stops[0], end, screen);
 }
 
+/** Where the camera belongs at a point along the tour, easing off a little between cards. */
+function viewAt(p: number): Camera {
+  if (over) return layout.overview;
+  const i = clamp(Math.floor(p), 0, last - 1);
+  const q = clamp(p, 0, last) - i;
+  const f = q * q * (3 - 2 * q);
+  const a = layout.stops[i];
+  const b = layout.stops[i + 1];
+  const dip = i ? 1 - 0.1 * Math.sin(Math.PI * f) ** 2 : 1;
+  return { x: mix(a.x, b.x, f), y: mix(a.y, b.y, f), z: a.z * (b.z / a.z) ** f * dip };
+}
+
+/* ---------- moving ---------- */
+
+function wake() {
+  if (ticking) return;
+  ticking = true;
+  gsap.ticker.add(tick);
+}
+
+function fly() {
+  if (flight) gsap.killTweensOf(flight);
+  flight = null;
+  cameraX = null;
+  if (calm.matches) {
+    open = over ? 0 : 1;
+    return;
+  }
+  const trip = { from: { ...camera }, open, done: 0 };
+  flight = trip;
+  gsap.to(trip, { done: 1, duration: 1.1, ease: 'power3.inOut' });
+}
+
+/** Ends any flight where it is heading. */
+function land() {
+  if (flight) gsap.killTweensOf(flight);
+  flight = null;
+  cameraX = null;
+  open = over ? 0 : 1;
+}
+
+function go(to: number) {
+  stop = clamp(to, 0, last);
+  if (over || Math.abs(stop - position.value) > 1.5) {
+    over = false;
+    fly();
+    position.set(stop);
+  } else position.to(stop);
+  wake();
+}
+
+function pullBack() {
+  if (over) return;
+  over = true;
+  fly();
+  stop = 0;
+  position.set(0);
+  wake();
+}
+
+const moving = () => !!flight || Math.abs(position.target - position.value) > 0.07;
+
+function tick(_time: number, delta: number) {
+  const dt = clamp(delta / 1000, 0.001, 0.033);
+  const view = viewAt(position.value);
+  if (flight) {
+    // straight there, pulling back a little on long trips
+    const { from, done } = flight;
+    const distance = Math.hypot(view.x - from.x, view.y - from.y) * Math.min(view.z, from.z);
+    const lift = !over && distance > screen.width * 1.4 ? 0.3 : 0;
+    const z = from.z * (view.z / from.z) ** done;
+    const along = Math.abs(view.z - from.z) < 0.02 ? done : (1 / z - 1 / from.z) / (1 / view.z - 1 / from.z);
+    camera.x = mix(from.x, view.x, along);
+    camera.y = mix(from.y, view.y, along);
+    camera.z = z * (1 - lift * Math.sin(Math.PI * done) ** 2);
+    open = mix(flight.open, over ? 0 : 1, done);
+    if (done === 1) flight = null;
+  } else Object.assign(camera, view);
+
+  const swinging = sway(dt);
+  const drawing = drawOn(dt);
+  paint();
+  label();
+
+  if (flight || !position.resting || swinging || drawing) return;
+  gsap.ticker.remove(tick);
+  ticking = false;
+  // turning frames only load once a card has stopped
+  if (!screen.tall && !over && active) for (const i of [stop, stop - 1]) if (cards[i]?.product) loadFrames(cards[i].id);
+}
+
+/** Cards swing on their pins as the board moves under them. */
+function sway(dt: number) {
+  const speed = cameraX === null ? 0 : (-(camera.x - cameraX) * camera.z) / dt;
+  cameraX = camera.x;
+  let swinging = false;
+  for (const card of cards) {
+    card.spin += ((clamp(speed * 0.0007, -1.1, 1.1) - card.angle) * 46 - card.spin * 5.5) * dt;
+    card.angle += card.spin * dt;
+    if (!calm.matches && (Math.abs(card.spin) > 0.05 || Math.abs(card.angle) > 0.015)) swinging = true;
+    else card.angle = card.spin = 0;
+  }
+  return swinging;
+}
+
+/** The line is drawn as far as you have travelled, a moment behind. */
+function drawOn(dt: number) {
+  if (intro) {
+    if (!position.target && !over && active) return true;
+    intro.kill();
+    intro = null;
+  }
+  const p = position.value;
+  const i = clamp(Math.floor(p), 0, last - 1);
+  let want = near.points.length - 1;
+  if (!over) want = p < 1 ? near.marks[1] : Math.min(want, mix(near.marks[i], near.marks[i + 1] ?? want, p - i));
+  if (calm.matches || Math.abs(want - drawn) < 0.3) {
+    drawn = want;
+    return false;
+  }
+  drawn += (want - drawn) * (1 - Math.exp(-9 * dt));
+  return true;
+}
+
 function paint() {
   const { width, height, tall } = screen;
-  const camera = over ? layout.overview : layout.stops[stop];
-  const { points, marks } = over ? far : near;
-  const all = points.length - 1;
-  const stretches: Stretch[] = over
-    ? [{ from: tall ? marks[1] : 0, to: all, alpha: 1 }]
-    : [
-        // from the first card on, the line ahead shows faintly
-        { from: 0, to: stop > 0 ? all : 0, alpha: 0.4 },
-        { from: 0, to: Math.min(all, marks[Math.max(1, stop)]), alpha: 1 },
-      ];
-  drawBoard(ctx, screen, canvas.width / width, camera, pegColour, points, stretches);
-
   const zoom = layout.cardWidth / CARD.width;
   const x = (v: number) => (v - camera.x) * camera.z + width / 2;
   const y = (v: number) => (v - camera.y) * camera.z + height / 2;
-  (over ? layout.far : layout.near).forEach((place, i) => {
-    cards[i].style.height = `${Math.round(place.h * zoom)}px`;
-    cards[i].style.transform =
-      `translate3d(${x(place.x) - layout.cardWidth / 2}px,${y(place.y - place.h / 2)}px,0) scale(${camera.z / zoom})`;
+
+  const points = open === 1 ? near.points
+    : open === 0 ? far.points
+    : near.points.map((p, i) => ({ x: mix(far.points[i].x, p.x, open), y: mix(far.points[i].y, p.y, open) }));
+  const from = tall && over ? near.marks[1] : 0;
+  // once you set off, the line ahead shows faintly
+  const ahead = !over && position.value > 0.5 ? points.length - 1 : 0;
+  drawBoard(ctx, screen, canvas.width / width, camera, pegColour, points, [
+    { from, to: ahead, alpha: 0.4 },
+    { from, to: drawn, alpha: 1 },
+  ]);
+
+  cards.forEach((card, i) => {
+    const cx = mix(layout.far[i].x, layout.near[i].x, open);
+    const cy = mix(layout.far[i].y, layout.near[i].y, open);
+    const h = mix(layout.far[i].h, layout.near[i].h, open);
+    const pixels = Math.round(h * zoom);
+    if (pixels !== card.height) {
+      card.height = pixels;
+      card.el.style.height = `${pixels}px`;
+    }
+    card.el.style.transform =
+      `translate3d(${x(cx) - layout.cardWidth / 2}px,${y(cy - h / 2)}px,0) rotate(${card.angle}deg) scale(${camera.z / zoom})`;
+    if (!card.product) return;
+    // products turn as they travel past, and come to rest facing you
+    const still = tall || over || calm.matches;
+    const off = still ? 0 : clamp((((cx - camera.x) * camera.z) / width + (((cy - camera.y) * camera.z) / height) * 0.8) * 1.15, -1.3, 1.3);
+    const frame = Math.round(-off * 13) || 0;
+    if (frame === card.frame || (frame && !drawFrame(card.product, card.id, frame))) return;
+    card.frame = frame;
+    card.el.classList.toggle('turning', frame !== 0);
   });
 
-  const atStart = !over && stop === 0;
-  start.style.transform = 'none';
-  start.style.visibility = atStart ? 'visible' : 'hidden';
+  const shown = over ? clamp(1 - (1 - camera.z) * 5, 0, 1) : clamp(1.15 - position.value * 1.5, 0, 1);
+  const origin = layout.stops[0];
+  start.style.transform = `translate3d(${x(origin.x) - width / 2}px,${y(origin.y) - height / 2}px,0) scale(${camera.z})`;
+  start.style.opacity = String(shown);
+  start.style.visibility = shown < 0.02 ? 'hidden' : 'visible';
 }
 
-/** Everything around the board: which controls show, and what they say. */
+/** Everything around the board, touched only when it changes: which controls show, and what they say. */
+let labelled = '';
 function label() {
-  const touring = !over && stop > 0;
+  const at = Math.round(position.target);
+  const key = `${over}|${at}`;
+  if (key === labelled) return;
+  labelled = key;
+  const touring = !over && at > 0;
   home.classList.toggle('over', over);
   $('#over').classList.toggle('on', over);
   homeLink.style.opacity = over || touring ? '1' : '0';
   homeLink.tabIndex = over || touring ? 0 : -1;
   goButton.hidden = over || touring;
-  const current: Record<string, boolean> = { '/projects': over, '/contact': !over && stop === last };
+  const current: Record<string, boolean> = { '/projects': over, '/contact': !over && at === last };
   document.querySelectorAll<HTMLAnchorElement>('#nav nav a').forEach((link) => {
     link.setAttribute('aria-current', String(current[link.pathname] ?? false));
   });
-  cards.forEach((card, i) => card.classList.toggle('here', touring && i + 1 === stop));
-  $('#brief').inert = $('.pitch').inert = !(touring && stop === last);
+  cards.forEach(({ el }, i) => el.classList.toggle('here', touring && i + 1 === at));
+  $('#brief').inert = $('.pitch').inert = !(touring && at === last);
 
   steps.classList.toggle('on', touring);
   steps.inert = !touring;
   if (!touring) return;
-  const nameOf = (i: number) => (i < 1 ? 'Start' : (cards[i - 1]?.dataset.name ?? ''));
-  prev.lastElementChild!.textContent = nameOf(stop - 1);
-  steps.children[1].textContent = stop < last ? `${stop} of ${last - 1}` : 'Contact';
-  next.firstElementChild!.textContent = nameOf(stop + 1);
-  next.style.visibility = stop < last ? '' : 'hidden';
+  const labelOf = (i: number) => (i < 1 ? 'Start' : (cards[i - 1]?.label ?? ''));
+  prev.lastElementChild!.textContent = labelOf(at - 1);
+  steps.children[1].textContent = at < last ? `${at} of ${last - 1}` : 'Contact';
+  next.firstElementChild!.textContent = labelOf(at + 1);
+  next.style.visibility = at < last ? '' : 'hidden';
 }
 
-function show(view: number | 'all') {
-  over = view === 'all';
-  stop = view === 'all' ? 0 : clamp(view, 0, last);
-  paint();
-  label();
-}
+/* ---------- addresses ---------- */
 
+const here = () => location.pathname.replace(/(.)\/$/, '$1');
 let cameFrom = '';
 
 function route() {
-  const path = location.pathname.replace(/(.)\/$/, '$1');
-  const onBoard = ['/', '/projects', '/contact'].includes(path);
-  home.inert = !onBoard;
-  if (path === '/projects') show('all');
-  else if (path === '/contact') show(last);
+  const path = here();
+  active = ['/', '/projects', '/contact'].includes(path);
+  home.inert = !active;
+  if (!active) hidePeek();
+  if (path === '/projects') pullBack();
+  else if (path === '/contact') go(last);
   else if (path === '/') {
     // leaving a project mid-tour goes back to its card, not to the start
-    const card = cards.findIndex((c) => cameFrom === `/work/${c.dataset.id}`) + 1;
-    show(stop > 0 && card > 0 ? card : 0);
+    const card = cards.findIndex(({ id }) => cameFrom === `/work/${id}`) + 1;
+    if (stop > 0 && card > 0) {
+      stop = card;
+      position.set(card);
+      land();
+      wake();
+    } else go(0);
   }
   cameFrom = path;
 }
@@ -133,14 +310,31 @@ function route() {
 function resize() {
   // a phone keyboard opening is not a new screen
   const typing = document.activeElement?.matches('input, textarea, select');
-  if (typing && screen && home.clientWidth === screen.width) return;
+  if (typing && home.clientWidth === screen.width) return;
   measure();
-  paint();
+  land();
+  wake();
 }
 
-goButton.addEventListener('click', () => show(1));
-prev.addEventListener('click', () => show(stop - 1));
-next.addEventListener('click', () => show(stop + 1));
+/* ---------- start ---------- */
+
+listen(home, $('#board'), {
+  get target() { return position.target; },
+  get stop() { return stop; },
+  get over() { return over; },
+  get tall() { return screen.tall; },
+  get active() { return active; },
+  moving,
+  go,
+  lean(to) { position.to(clamp(to, 0, last)); wake(); },
+  overview() { if (here() === '/projects') pullBack(); else navigate('/projects'); },
+  touched: hidePeek,
+});
+watchPeek(calm);
+
+goButton.addEventListener('click', () => go(1));
+prev.addEventListener('click', () => { if (!moving()) go(stop - 1); });
+next.addEventListener('click', () => { if (!moving()) go(stop + 1); });
 // the address you are already on should still move the board
 home.addEventListener('click', (event) => {
   const link = (event.target as Element).closest('a');
@@ -148,11 +342,39 @@ home.addEventListener('click', (event) => {
   event.preventDefault();
   route();
 });
-addEventListener('resize', resize);
+// tabbing to a card brings it into view
+signs.addEventListener('focusin', (event) => {
+  const target = event.target as Element;
+  if (!over && target.matches('.hit:focus-visible')) go(cards.findIndex(({ el }) => el.contains(target)) + 1);
+});
+
+// on the overview, the loop on the enquiry card pulls straight into an arrow
+const brief = $('.brief');
+const pull = pullLine($<SVGSVGElement>('.lasso'), { width: 1000, height: 330, radius: 92, head: 62 }, calm);
+brief.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') pull(0); });
+brief.addEventListener('pointerleave', () => pull(1));
+$('.hit', brief).addEventListener('focus', () => pull(0));
+$('.hit', brief).addEventListener('blur', () => pull(1));
 
 measure();
-show(0);
-home.classList.add('ready');
-document.fonts.ready.then(resize);
-document.addEventListener('astro:page-load', route);
 route();
+land(); // the first page is already there when it appears
+drawn = near!.marks[1];
+if (here() === '/' && !calm.matches) {
+  // the line draws itself out of the last letter of the name
+  const pen = { reach: 0 };
+  drawn = 0;
+  intro = gsap.to(pen, {
+    reach: 1,
+    delay: 0.3,
+    duration: 2.2,
+    ease: 'power1.inOut',
+    onUpdate: () => { drawn = pen.reach * near.marks[1]; },
+    onComplete: () => { intro = null; },
+  });
+}
+home.classList.add('ready');
+wake();
+document.fonts.ready.then(resize);
+addEventListener('resize', resize);
+document.addEventListener('astro:page-load', () => { if (here() !== cameFrom) route(); });

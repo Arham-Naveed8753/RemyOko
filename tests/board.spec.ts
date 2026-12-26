@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectAt } from './helpers';
 
 const cards = ['gulp', 'nightbus', 'loafers', 'softserve', 'goose', 'tallorder', 'pickle', 'contact'];
 const here = (page: Page) => page.locator('.plate.here');
@@ -27,8 +28,7 @@ test('the line can be followed to every card and back', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Follow the line' }).click();
   for (const [i, id] of cards.entries()) {
-    await expect(here(page)).toHaveAttribute('data-id', id);
-    await expect(here(page)).toBeInViewport({ ratio: 0.9 });
+    await expectAt(page, id);
     await expect(page.locator('#steps > span')).toHaveText(i < 7 ? `${i + 1} of 7` : 'Contact');
     if (i < 7) await page.locator('#next').click();
   }
@@ -64,7 +64,9 @@ test('the board and its canvas survive page changes', async ({ page }) => {
 test('leaving a project mid-tour returns to its card, and the name returns to the start', async ({ page }) => {
   await page.goto('/');
   await page.locator('#go').click();
+  await expectAt(page, 'gulp');
   await page.locator('#next').click();
+  await expectAt(page, 'nightbus');
   await here(page).locator('.hit').click();
   await expect(page).toHaveURL('/work/nightbus');
   await page.goBack();
