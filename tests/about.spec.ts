@@ -180,6 +180,9 @@ test.describe('"How a project goes" moves one card at a time', () => {
       }
       expect(new Set(tops).size).toBe(1);
       expect(tops[0]).toBeGreaterThan(70); // clear of the menu
+      const title = (await heading.boundingBox())!;
+      const firstCard = (await page.locator('.track li').first().boundingBox())!;
+      expect(firstCard.y - title.y - title.height).toBeGreaterThan(40);
     });
   }
 
