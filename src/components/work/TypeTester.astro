@@ -1,0 +1,23 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  id: string;
+  typeface: CollectionEntry<'projects'>['data']['typeface'];
+}
+
+const { id, typeface } = Astro.props;
+const { family, weight, italic, stretch, size, sample } = typeface;
+const style = [
+  `font-family:'${family}',serif`,
+  `font-weight:${weight}`,
+  italic && 'font-style:italic',
+  stretch && `font-stretch:${stretch}`,
+  `font-size:clamp(${Math.round(30 * size)}px,${(7.4 * size).toFixed(2)}vw,${Math.round(128 * size)}px)`,
+].filter(Boolean).join(';');
+---
+
+<div class="type">
+  <label for={`t-${id}`}>Try the typeface<span>{family}. Click the words and type your own.</span></label>
+  <input id={`t-${id}`} type="text" value={sample} autocomplete="off" spellcheck="false" maxlength="40" style={style} />
+</div>

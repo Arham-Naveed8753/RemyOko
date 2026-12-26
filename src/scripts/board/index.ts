@@ -292,20 +292,44 @@ function route() {
   active = ['/', '/projects', '/contact'].includes(path);
   home.inert = !active;
   if (!active) hidePeek();
-  if (path === '/projects') pullBack();
+  const card = cards.findIndex(({ id }) => cameFrom === `/work/${id}`) + 1;
+  if (active && card && !over && stop > 0) {
+    // a project opened mid-tour closes back to its card, whichever address the tour was on
+    stop = card;
+    position.set(card);
+    land();
+    Object.assign(camera, viewAt(card));
+    paint();
+    wake();
+  } else if (path === '/projects') pullBack();
   else if (path === '/contact') go(last);
-  else if (path === '/') {
-    // leaving a project mid-tour goes back to its card, not to the start
-    const card = cards.findIndex(({ id }) => cameFrom === `/work/${id}`) + 1;
-    if (stop > 0 && card > 0) {
-      stop = card;
-      position.set(card);
-      land();
-      wake();
-    } else go(0);
-  }
+  else if (path === '/') go(0);
   cameFrom = path;
 }
+
+export interface Spot { box: DOMRect; logo?: DOMRect; radius: number }
+
+/** What pages need from the board. */
+export const board = {
+  /** Where a project's card is on screen right now, if it can be seen. */
+  spot(id?: string): Spot | null {
+    const card = cards.find((c) => c.id === id);
+    if (!card) return null;
+    const box = card.el.getBoundingClientRect();
+    if (box.right < 0 || box.left > screen.width || box.bottom < 0 || box.top > screen.height) return null;
+    const logo = card.el.querySelector('.logo')?.getBoundingClientRect();
+    return { box, logo, radius: (20 * camera.z * CARD.width) / layout.cardWidth };
+  },
+  /** The address that shows the board as it was left. */
+  get address() {
+    return over ? '/projects' : '/';
+  },
+  /** Returns the keyboard to whatever opened a project. */
+  focus(id: string) {
+    const link = over || stop > 0 ? `.plate[data-id="${id}"] .hit` : `#index [href="/work/${id}"]`;
+    $(link).focus({ preventScroll: true });
+  },
+};
 
 function resize() {
   // a phone keyboard opening is not a new screen
@@ -377,4 +401,4 @@ home.classList.add('ready');
 wake();
 document.fonts.ready.then(resize);
 addEventListener('resize', resize);
-document.addEventListener('astro:page-load', () => { if (here() !== cameFrom) route(); });
+document.addEventListener('astro:after-swap', route);

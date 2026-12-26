@@ -1,6 +1,5 @@
 ---
 import { getCollection } from 'astro:content';
-import '../../styles/board.css';
 import { site } from '../../data/site';
 import BriefForm from './BriefForm.astro';
 import Card from './Card.astro';
@@ -42,6 +41,6 @@ const atStart = Astro.url.pathname === '/';
 </div>
 
 <script>
-  import '../../scripts/swap';
   import '../../scripts/board/index';
+  import '../../scripts/pages';
 </script>

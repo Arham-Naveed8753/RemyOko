@@ -1,0 +1,21 @@
+---
+interface Props {
+  id: string;
+  object: string;
+}
+
+const { id, object } = Astro.props;
+---
+
+<section class="stage" aria-label="Turn the object">
+  <h2>{object}</h2>
+  <canvas
+    class="turn"
+    data-product={id}
+    width="560"
+    height="560"
+    tabindex="0"
+    role="img"
+    aria-label={`${object}. Drag, or use the left and right arrow keys, to turn it.`}></canvas>
+  <p>Drag to turn it</p>
+</section>

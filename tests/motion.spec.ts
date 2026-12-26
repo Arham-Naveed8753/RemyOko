@@ -43,7 +43,12 @@ test('12 fast wheel notches move one card', async ({ page }) => {
 });
 
 test('six quick arrow presses move one card', async ({ page }) => {
-  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight', { delay: 20 });
+  await page.evaluate(async () => {
+    for (let i = 0; i < 6; i++) {
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
+      await new Promise((done) => setTimeout(done, 90));
+    }
+  });
   await settle(page);
   await expectAt(page, 'gulp');
 });

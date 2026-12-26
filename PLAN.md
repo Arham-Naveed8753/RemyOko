@@ -92,7 +92,7 @@ Camera, scroll lock, drag, keys, card sway, turning products, line drawing.
 **Done when:** tests cover each of these: one hard trackpad fling, 12 fast wheel notches, a long phone swipe and six quick arrow presses each move one card; two separate flings move two; a card opens on click before any scrolling. No long task over 50ms during a move.
 
 ### 4. Project pages
-All sections, the turntable, copyable colours, type tester, logo construction lines, next project. Page opening and closing. For project to next project, clone the old page into a fixed layer on `astro:before-swap`, because Astro removes it before the new one has grown.
+All sections, the turntable, copyable colours, type tester, logo construction lines, next project. Page opening and closing. For project to next project, `scripts/pages.ts` does the swap itself and keeps the old page in place until the new one has grown, so no clone is needed.
 **Done when:** opening, closing, browser Back and Next all work, and loading `/work/gulp` directly works too.
 
 ### 5. About page

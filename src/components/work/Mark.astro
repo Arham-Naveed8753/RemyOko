@@ -1,0 +1,23 @@
+---
+import { logos } from '../../data/logos';
+
+interface Props {
+  id: string;
+}
+
+const { mark } = logos[Astro.props.id];
+const outline = mark.replaceAll('<path', '<path pathLength="1"');
+---
+
+<div class="mark">
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <g class="guide">
+      <path d="M0-30V130M100-30V130M-30 0H130M-30 100H130M50-30V130M-30 50H130M-20-20L120 120M120-20L-20 120" />
+      <circle cx="50" cy="50" r="50" />
+      <circle cx="50" cy="50" r="25" />
+    </g>
+    <g class="fill" fill="currentColor" set:html={mark} />
+    <g class="out" set:html={outline} />
+  </svg>
+  <button type="button" aria-pressed="false">Show construction</button>
+</div>

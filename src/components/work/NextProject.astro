@@ -1,0 +1,22 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { wordWidth } from '../../data/logos';
+import Wordmark from '../Wordmark.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { id, data } = Astro.props.project;
+---
+
+<a
+  class="next"
+  href={`/work/${id}`}
+  style={`--bg:${data.bg};--ink:${data.ink};--lw:${wordWidth(id)}`}
+  aria-label={`Next project: ${data.name}`}
+>
+  <p>Next project</p>
+  <Wordmark id={id} />
+  <div class="crop"><img loading="lazy" src={`/img/${id}_1.webp`} alt="" /></div>
+</a>

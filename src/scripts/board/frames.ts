@@ -3,26 +3,26 @@ export const FRAMES = 36;
 export const FRAME_SIZE = 560;
 const KEEP = 3; // sets held in memory
 
-interface Reel { sheets: ImageBitmap[] }
+interface Reel { sheets: ImageBitmap[]; ready: Promise<void> }
 
 const reels = new Map<string, Reel>();
 
 const close = (sheets: ImageBitmap[]) => sheets.forEach((sheet) => sheet.close());
 
-/** Starts loading a product's frames, or marks them as recently used. */
-export function loadFrames(id: string) {
+/** Loads a product's frames, or marks them as recently used. Resolves when there is nothing left to wait for. */
+export function loadFrames(id: string): Promise<void> {
   const known = reels.get(id);
   reels.delete(id);
-  const reel = known ?? { sheets: [] };
+  const reel: Reel = known ?? { sheets: [], ready: Promise.resolve() };
   reels.set(id, reel);
-  if (known) return;
+  if (known) return known.ready;
 
   const sheets = [0, 1, 2].map(async (n) => {
     const response = await fetch(`/img/turn_${id}_${n}.webp`);
     if (!response.ok) throw new Error(`${response.url}: ${response.status}`);
     return createImageBitmap(await response.blob());
   });
-  Promise.all(sheets).then(
+  reel.ready = Promise.all(sheets).then(
     (loaded) => {
       if (reels.get(id) === reel) reel.sheets = loaded;
       else close(loaded); // dropped while it was loading
@@ -35,6 +35,7 @@ export function loadFrames(id: string) {
     reels.delete(oldest);
     close(old);
   }
+  return reel.ready;
 }
 
 /** Draws one frame. Any whole number works; it wraps round. Returns false if the frames aren't in yet. */

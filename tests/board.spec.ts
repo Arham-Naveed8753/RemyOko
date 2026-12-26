@@ -19,7 +19,8 @@ for (const { path, title, h1 } of addresses) {
     await page.goto(path);
     await expect(page.locator('#home')).toHaveClass(/ready/);
     await expect(page).toHaveTitle(title);
-    await expect(page.locator('h1')).toHaveText([h1]);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toHaveAccessibleName(h1);
     expect(errors).toEqual([]);
   });
 }
@@ -80,5 +81,5 @@ test('a project opens from the start page before any scrolling', async ({ page }
   await page.goto('/');
   await page.locator('#index').getByText('Pickle').click();
   await expect(page).toHaveURL('/work/pickle');
-  await expect(page.locator('h1')).toHaveText(['Pickle']);
+  await expect(page.locator('h1')).toHaveAccessibleName('Pickle');
 });

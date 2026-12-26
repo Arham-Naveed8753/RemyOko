@@ -1,0 +1,25 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { wordWidth } from '../../data/logos';
+import Wordmark from '../Wordmark.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { id, data } = Astro.props.project;
+---
+
+<header class="lead">
+  <div class="wrap">
+    <h1 tabindex="-1" aria-label={data.name} style={`--lw:${wordWidth(id)};outline:0`}><Wordmark id={id} /></h1>
+    <div class="info">
+      <p>{data.line}</p>
+      <dl>
+        <div><dt>Client</dt><dd>{data.type}</dd></div>
+        <div><dt>Work</dt><dd>{data.scope}</dd></div>
+        <div><dt>Year</dt><dd>{data.year}</dd></div>
+      </dl>
+    </div>
+  </div>
+</header>

@@ -1,4 +1,16 @@
 import { gsap } from 'gsap';
+import { CustomEase } from 'gsap/CustomEase';
+
+gsap.registerPlugin(CustomEase);
+
+/** The design's own easings, written as in CSS: cubic-bezier(x1, y1, x2, y2). */
+const bezier = (id: string, points: string) => CustomEase.create(id, points);
+export const curves = {
+  open: bezier('open', '.7,0,.15,1'),
+  close: bezier('close', '.6,0,.1,1'),
+  drop: bezier('drop', '.6,0,.2,1'),
+  out: bezier('out', '.2,.8,.2,1'),
+};
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 

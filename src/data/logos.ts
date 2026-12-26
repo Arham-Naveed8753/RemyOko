@@ -55,3 +55,9 @@ export const logos: Record<string, Logo> = {
     mark: '<path d="M28 22h44a28 28 0 0 1 0 56H28a28 28 0 0 1 0-56Zm-3 29 16 16 34-34-8-8-26 26-8-8Z" fill-rule="evenodd"/>',
   },
 };
+
+/** How wide a wordmark is set at the top of a page: as large as fits, but no taller than 38% of the screen. */
+export function wordWidth(id: string) {
+  const [, , width, height] = logos[id].word.box;
+  return `min(1500px,${((width / height) * 38).toFixed(1)}vh)`;
+}

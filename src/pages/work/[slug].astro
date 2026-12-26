@@ -1,21 +1,61 @@
 ---
 import { getCollection } from 'astro:content';
+import Arrow from '../../components/Arrow.astro';
+import Lead from '../../components/work/Lead.astro';
+import Mark from '../../components/work/Mark.astro';
+import NextProject from '../../components/work/NextProject.astro';
+import Tones from '../../components/work/Tones.astro';
+import Turntable from '../../components/work/Turntable.astro';
+import TypeTester from '../../components/work/TypeTester.astro';
 import { fullName } from '../../data/site';
 import Base from '../../layouts/Base.astro';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects');
-  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }));
 }
 
-// Phase 2: the address works. Phase 4 builds the page.
-const { data } = Astro.props.project;
+const { project, next } = Astro.props;
+const { id, data } = project;
 ---
 
 <Base title={`${data.name}, by ${fullName}`}>
-  <main class="page">
-    <h1>{data.name}</h1>
-    <p>{data.line}</p>
-    <p><a href="/">Back</a></p>
+  <main class="page" data-project={id} style={`--bg:${data.bg};--ink:${data.ink};--alt:${data.alt};--alt-ink:${data.altInk}`}>
+    <div class="thread"></div>
+    <div class="bar">
+      <a class="back" href="/projects"><Arrow back />Back</a>
+      <a href={`/work/${next.id}`}>Next: {next.data.name}</a>
+    </div>
+    <Lead project={project} />
+    <div class="shot wide"><img data-drift src={`/img/${id}_1.webp`} alt={`${data.name}, studio photograph of the finished work`} /></div>
+    <section class="story wrap">
+      <div><h2>The problem</h2><p>{data.ask}</p></div>
+      <div><h2>What we did</h2><p>{data.made}</p></div>
+    </section>
+    <Turntable id={id} object={data.object} />
+    <section class="kit wrap" aria-label="Identity">
+      <Mark id={id} />
+      <Tones colours={data.colours} />
+      <TypeTester id={id} typeface={data.typeface} />
+    </section>
+    <section class="pair wrap" aria-label="More work">
+      {
+        data.shots.map(({ photo, caption }) => (
+          <figure>
+            <div class="shot"><img data-drift loading="lazy" src={`/img/${id}_${photo}.webp`} alt={caption} /></div>
+            <figcaption>{caption}</figcaption>
+          </figure>
+        ))
+      }
+    </section>
+    <NextProject project={next} />
+    <p id="toast" role="status"></p>
   </main>
 </Base>
+
+<script>
+  import '../../scripts/work';
+</script>
