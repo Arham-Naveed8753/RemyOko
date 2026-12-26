@@ -1,0 +1,35 @@
+---
+import { getCollection } from 'astro:content';
+import Wordmark from '../Wordmark.astro';
+
+// oldest first
+const projects = (await getCollection('projects')).sort((a, b) => a.data.year - b.data.year || a.data.order - b.data.order);
+---
+
+<section class="shelf" aria-labelledby="h-shelf">
+  <div class="tints" aria-hidden="true"></div>
+  <div class="ahead">
+    <div class="swap"><h2 id="h-shelf">Everything so far</h2><div class="brand" aria-hidden="true"></div></div>
+    <p class="swap"><span>Seven projects since 2024. Pick one to see how it happened.</span><span class="says" aria-hidden="true"></span></p>
+  </div>
+  <div class="row7">
+    {
+      projects.map(({ id, data }, i) => (
+        <a
+          href={`/work/${id}`}
+          data-id={id}
+          data-line={data.line}
+          data-bg={data.bg}
+          data-ink={data.ink}
+          aria-label={`${data.name}, ${data.year}. ${data.line}`}
+          style={`--n:${i}`}
+        >
+          <span class="spot"><span class="obj"><img src={`/img/card_${id}.webp`} width="1000" height="1000" alt="" loading="lazy" /><canvas width="560" height="560" /></span></span>
+          <b>{data.name}</b>
+          <small><span>{data.year}</span><span>View project</span></small>
+          <template><Wordmark id={id} /></template>
+        </a>
+      ))
+    }
+  </div>
+</section>

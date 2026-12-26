@@ -286,6 +286,7 @@ function label() {
 
 const here = () => location.pathname.replace(/(.)\/$/, '$1');
 let cameFrom = '';
+let returning = false;
 
 function route() {
   const path = here();
@@ -293,12 +294,15 @@ function route() {
   home.inert = !active;
   if (!active) hidePeek();
   const card = cards.findIndex(({ id }) => cameFrom === `/work/${id}`) + 1;
-  if (active && card && !over && stop > 0) {
-    // a project opened mid-tour closes back to its card, whichever address the tour was on
-    stop = card;
-    position.set(card);
+  const back = card > 0 || (returning && cameFrom === '/about');
+  returning = false;
+  if (active && back && !over && stop > 0) {
+    // a page opened mid-tour closes back to where the tour was, whichever address that was on;
+    // a project closes to its own card, which may be a later one than it was opened from
+    stop = card || stop;
+    position.set(stop);
     land();
-    Object.assign(camera, viewAt(card));
+    Object.assign(camera, viewAt(stop));
     paint();
     wake();
   } else if (path === '/projects') pullBack();
@@ -324,6 +328,8 @@ export const board = {
   get address() {
     return over ? '/projects' : '/';
   },
+  /** The next page change goes back, rather than to somewhere new. */
+  returning() { returning = true; },
   /** Returns the keyboard to whatever opened a project. */
   focus(id: string) {
     const link = over || stop > 0 ? `.plate[data-id="${id}"] .hit` : `#index [href="/work/${id}"]`;

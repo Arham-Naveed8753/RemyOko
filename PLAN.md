@@ -8,7 +8,7 @@ Move the approved design in `reference/site` to Astro, with GSAP doing the anima
 |---|---|---|
 | Site | Astro, static pages | 7.5.3 (Node 22.23.4 or newer) |
 | Language | TypeScript, strict | 6.0.3 |
-| Animation | GSAP with Observer, ScrollTrigger, DrawSVGPlugin | 3.15.1 |
+| Animation | GSAP with ScrollTrigger, CustomEase | 3.15.1 |
 | Styles | The existing CSS, split by component | |
 | Form | Astro Action + Resend | 6.51.2 |
 | Hosting | Vercel adapter | 12.0.3 |
@@ -57,7 +57,7 @@ tests/
 | Wheel and drag handlers | Plain event listeners. `Observer` cannot let the form scroll first, and `notch()` needs every raw event |
 | Line drawing out of the name | A tween on `drawn` |
 | `Thread` class and FAQ loop | A tween on `k` that redraws the path |
-| "How a project goes" | `ScrollTrigger` with `pin` and `scrub`, line drawn by `DrawSVGPlugin` |
+| "How a project goes" | `ScrollTrigger` with `scrub`. The section is held by CSS `position: sticky`, as in the reference, and the line is a tween on `stroke-dashoffset`, so `DrawSVGPlugin` is not needed |
 | `Turn.spin()` and drag coasting | Tweens on the frame number |
 | Image drift, shelf entrance | `ScrollTrigger` |
 | Page open and close (`el.animate`) | `gsap.fromTo` on `clip-path`, plus the logo moving from card to header |
@@ -96,7 +96,7 @@ All sections, the turntable, copyable colours, type tester, logo construction li
 **Done when:** opening, closing, browser Back and Next all work, and loading `/work/gulp` directly works too.
 
 ### 5. About page
-Desk, pinned steps, shelf, fit lists, FAQ, "Start a project" link. The page now scrolls the document instead of an inner box, so measurements against `el` need changing. Refresh ScrollTrigger after fonts load.
+Desk, pinned steps, shelf, fit lists, FAQ, "Start a project" link. Pages still scroll in their own box, as in the reference, so they can open and close over the board. Refresh ScrollTrigger after fonts load.
 **Done when:** it matches the reference at both sizes, and going About, Projects, About again leaves no duplicate triggers.
 
 ### 6. Form

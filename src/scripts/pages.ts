@@ -10,6 +10,7 @@ let motion: gsap.core.Timeline | null = null;
 const currentPage = () => document.querySelector<HTMLElement>('main.page:not([inert])');
 
 document.addEventListener('astro:before-swap', (event) => {
+  if (event.navigationType === 'traverse') board.returning();
   event.swap = () => {
     motion?.progress(1);
     leaving = currentPage();
@@ -95,7 +96,10 @@ function close(page: HTMLElement) {
   else motion.to(page, { yPercent: 100, duration: 0.48, ease: curves.drop });
 }
 
-const goBack = () => navigate(board.address);
+const goBack = () => {
+  board.returning();
+  navigate(board.address);
+};
 
 document.addEventListener('click', (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || !(event.target as Element).closest('.page .back')) return;

@@ -46,3 +46,19 @@ export function pullLine(svg: SVGSVGElement, shape: LoopLine, calm: MediaQueryLi
     gsap.to(state, { loop, duration: calm.matches ? 0 : 0.62, ease: 'power3.out', overwrite: true, onUpdate: draw });
   };
 }
+
+/** The line under "Start a project" at the end of About. */
+export const startLine: LoopLine = { width: 420, height: 120, radius: 36, head: 30 };
+
+/** The small line beside each question, in a 56 x 32 box: 1 is looped, 0 is straight. */
+export function knot(loop: number): string {
+  const r = 9 * loop;
+  let d = '';
+  for (let i = 0; i <= 48; i++) {
+    const u = i / 48;
+    const s = clamp((u - 0.2) / 0.6, 0, 1);
+    const turn = 2 * Math.PI * s * s * (3 - 2 * s);
+    d += `${i ? 'L' : 'M'}${(3 + 50 * u + r * Math.sin(turn)).toFixed(2)} ${(16 + r * Math.cos(turn)).toFixed(2)}`;
+  }
+  return d;
+}

@@ -1,0 +1,20 @@
+---
+import { site } from '../../data/site';
+import { loopLine, startLine } from '../../scripts/loop-line';
+
+const crowd = ['tallorder', 'gulp', 'loafers', 'nightbus', 'softserve', 'pickle', 'goose'];
+---
+
+<section class="last">
+  <h2>Got something in mind?</h2>
+  <a class="counter" href="/contact">
+    <span class="crowd" aria-hidden="true">
+      {crowd.map((id, i) => <img src={`/img/card_${id}.webp`} width="1000" height="1000" alt="" data-id={id} style={`--i:${Math.abs(i - 3)}`} />)}
+    </span>
+    <span class="top">
+      <b>Start a project</b>
+      <svg viewBox={`0 0 ${startLine.width} ${startLine.height}`} aria-hidden="true"><path d={loopLine(startLine)} /><path /></svg>
+    </span>
+  </a>
+  <p>Or write to <a class="mail" href={`mailto:${site.email}`}>{site.email}</a></p>
+</section>

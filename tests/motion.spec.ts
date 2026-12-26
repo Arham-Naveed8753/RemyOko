@@ -3,15 +3,24 @@ import { expectAt } from './helpers';
 
 const settle = (page: Page) => page.waitForTimeout(1500); // long enough for an unwanted second move to show
 
-/** Sends wheel events from inside the page, so their timing is exact. */
-const wheel = (page: Page, deltas: number[], every: number) =>
-  page.evaluate(async ([deltas, every]) => {
+/**
+ * Sends wheel events from inside the page. Each carries the time it was due, as real ones carry the time
+ * the device sent them, so a slow computer doesn't add pauses that weren't there.
+ * stallAt freezes the page for a moment before that event.
+ */
+const wheel = (page: Page, deltas: number[], every: number, stallAt = -1) =>
+  page.evaluate(async ([deltas, every, stallAt]) => {
     const board = document.querySelector('#board')!;
-    for (const deltaY of deltas) {
-      board.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
-      await new Promise((done) => setTimeout(done, every));
+    const began = performance.now();
+    for (const [i, deltaY] of deltas.entries()) {
+      const due = began + i * every;
+      while (performance.now() < due) await new Promise((done) => setTimeout(done, 1));
+      if (i === stallAt) while (performance.now() < due + 250);
+      const event = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'timeStamp', { value: due });
+      board.dispatchEvent(event);
     }
-  }, [deltas, every] as const);
+  }, [deltas, every, stallAt] as const);
 
 /** A hard trackpad fling: a quick push, then well over a second of fading events. */
 const fling = [30, 90, 160, 200];
@@ -24,6 +33,12 @@ test.beforeEach(async ({ page }) => {
 
 test('one hard trackpad fling moves one card', async ({ page }) => {
   await wheel(page, fling, 16);
+  await settle(page);
+  await expectAt(page, 'gulp');
+});
+
+test('a fling still moves one card when the page freezes for a moment', async ({ page }) => {
+  await wheel(page, fling, 16, 70);
   await settle(page);
   await expectAt(page, 'gulp');
 });

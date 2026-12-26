@@ -1,0 +1,7 @@
+---
+import { fit } from '../../data/site';
+---
+
+<section class="fit">
+  {fit.map(({ title, points }) => <div><h2>{title}</h2><ul>{points.map((point) => <li>{point}</li>)}</ul></div>)}
+</section>

@@ -1,0 +1,23 @@
+---
+import { desk } from '../../data/site';
+---
+
+<section class="desk" aria-labelledby="h-desk">
+  <div class="ahead"><h2 id="h-desk">On my desk</h2><p>Pick something up.</p></div>
+  <div class="pan">
+    <div class="photo">
+      <img
+        src="/img/desk.webp"
+        width="2000"
+        height="1110"
+        alt="A designer’s desk seen from above: an open sketchbook of logo drawings, colour cards, a mug of coffee, masking tape, a soda can, glasses, a ruler and a white cord running across everything."
+      />
+      {
+        desk.map(({ x, y, title, text }, i) => (
+          <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} aria-label={title} data-text={text} style={`left:${x}%;top:${y}%`}><i /></button>
+        ))
+      }
+    </div>
+  </div>
+  <div class="note" aria-live="polite"><h3>{desk[0].title}</h3><p>{desk[0].text}</p></div>
+</section>

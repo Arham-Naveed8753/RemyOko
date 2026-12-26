@@ -1,13 +1,40 @@
 ---
-import { fullName } from '../data/site';
+import Desk from '../components/about/Desk.astro';
+import Faq from '../components/about/Faq.astro';
+import Fit from '../components/about/Fit.astro';
+import Shelf from '../components/about/Shelf.astro';
+import StartLink from '../components/about/StartLink.astro';
+import Steps from '../components/about/Steps.astro';
+import { fullName, site } from '../data/site';
 import Base from '../layouts/Base.astro';
-
-// Phase 2: the address works. Phase 5 builds the page.
 ---
 
 <Base title={`About ${fullName}`}>
-  <main class="page">
-    <h1>About {fullName}</h1>
-    <p><a href="/">Back</a></p>
+  <main class="page about">
+    <header class="anav">
+      <a href="/">{fullName}</a>
+      <nav aria-label="Main"><a href="/projects">Projects</a><a href="/about" aria-current="true">About</a><a href="/contact">Contact</a></nav>
+    </header>
+    <section class="hello">
+      <svg class="swash" aria-hidden="true"><path pathLength="1" /></svg>
+      <h1 tabindex="-1"><span>Hello,</span> <span class="end">I’m {site.name[0]}.</span></h1>
+      <div class="intro">
+        <p class="big">I’m a brand designer who works alone, on a few projects at a time. I draw the logo, the box it goes on and the app that sells it.</p>
+        <div>
+          <p>I like work that has to survive the real world. A can gets wet. A street sign gets rained on. An app gets four seconds from someone who’s late. If the idea still holds up after that, it was a good idea.</p>
+          <p><small>Sample biography, ready for yours</small></p>
+        </div>
+      </div>
+    </section>
+    <Desk />
+    <Steps />
+    <Shelf />
+    <Fit />
+    <Faq />
+    <StartLink />
   </main>
 </Base>
+
+<script>
+  import '../scripts/about';
+</script>

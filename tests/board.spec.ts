@@ -8,7 +8,7 @@ const addresses = [
   { path: '/', title: 'Remy Oko portfolio', h1: 'Remy Oko, independent brand designer' },
   { path: '/projects', title: 'Projects by Remy Oko', h1: 'Projects' },
   { path: '/contact', title: 'Contact Remy Oko', h1: 'Contact Remy Oko' },
-  { path: '/about', title: 'About Remy Oko', h1: 'About Remy Oko' },
+  { path: '/about', title: 'About Remy Oko', h1: 'Hello, I’m Remy.' },
   { path: '/work/gulp', title: 'Gulp, by Remy Oko', h1: 'Gulp' },
 ];
 
@@ -53,7 +53,7 @@ test('the board and its canvas survive page changes', async ({ page }) => {
   await expect(page).toHaveURL('/contact');
   await expect(here(page)).toHaveAttribute('data-id', 'contact');
   await page.locator('#nav').getByText('About').click();
-  await expect(page.locator('h1')).toHaveText(['About Remy Oko']);
+  await expect(page.locator('h1')).toHaveAccessibleName('Hello, I’m Remy.');
   await expect(page.locator('#pegs')).toHaveAttribute('data-kept', 'yes');
   const painted = await page.locator('#pegs').evaluate((el) => {
     const c = el as HTMLCanvasElement;

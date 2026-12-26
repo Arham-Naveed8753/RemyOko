@@ -1,0 +1,22 @@
+---
+import { faq } from '../../data/site';
+import { knot } from '../../scripts/loop-line';
+---
+
+<section class="ask" aria-labelledby="h-ask">
+  <h2 id="h-ask">Things people ask</h2>
+  <div>
+    {
+      faq.map(({ question, answer }, i) => (
+        <div class:list={['qa', { open: i === 0 }]}>
+          <h3>
+            <button type="button" id={`q-${i}`} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`a-${i}`}>
+              <span>{question}</span><svg viewBox="0 0 56 32" aria-hidden="true"><path d={knot(i ? 1 : 0)} /></svg>
+            </button>
+          </h3>
+          <div class="fold" id={`a-${i}`} role="region" aria-labelledby={`q-${i}`}><div><p>{answer}</p></div></div>
+        </div>
+      ))
+    }
+  </div>
+</section>
