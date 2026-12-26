@@ -11,8 +11,8 @@
 #nav nav a:hover,#nav [aria-current=true],#index a:hover b{background-size:100% 2px}
 #home-link{font-size:20px;letter-spacing:-.02em;transition:opacity .25s}
 #start{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 50%;will-change:transform,opacity;pointer-events:none}
-#start h1{position:absolute;left:24px;bottom:20px;font-weight:700;font-size:min(24.4vw,47vh);line-height:.78;letter-spacing:-.065em;padding-bottom:.1em}
-#start h1 span{display:block;width:max-content}
+#start .name{position:absolute;left:24px;bottom:20px;font-weight:700;font-size:min(24.4vw,47vh);line-height:.78;letter-spacing:-.065em;padding-bottom:.1em}
+#start .name span{display:block;width:max-content}
 .side{position:absolute;right:28px;top:104px;width:min(37vw,500px);pointer-events:auto}
 .side p{font-size:clamp(18px,1.65vw,24px);line-height:1.32;font-weight:500;letter-spacing:-.01em;text-wrap:pretty}
 .side small{display:block;margin-top:12px;font-size:14px;color:var(--color-text-secondary)}
@@ -25,6 +25,9 @@
 #go:hover svg{transform:translateX(5px)}
 #over{position:absolute;left:28px;top:74px;font-size:clamp(44px,6vw,92px);line-height:1;letter-spacing:-.05em;font-weight:700;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;pointer-events:none}
 #over.on{opacity:1;visibility:visible}
+
+/* Nothing shows until the script has placed it, except the start page on its own address */
+#home:not(.ready) #signs,#home:not(.ready) #steps,#home:not(.ready):not(.at-start) :is(#start,#go){visibility:hidden}
 
 /* Cards. --u is one hundredth of a card's width */
 .plate{position:absolute;left:0;top:0;width:var(--cw);transform-origin:50% 0;will-change:transform;color:var(--ink)}
@@ -84,7 +87,7 @@
 .side p a{font-weight:600;text-underline-offset:3px}
 
 /* Portrait screens */
-.tall #start h1{font-size:min(38vw,27vh);left:16px;bottom:auto;top:72px}
+.tall #start .name{font-size:min(38vw,27vh);left:16px;bottom:auto;top:72px}
 .tall .side{left:20px;right:20px;top:auto;bottom:92px;width:auto}
 .tall .side p{font-size:clamp(17px,2.6vw,24px)}.tall #index a{min-height:42px}
 .tall #go{left:20px;right:20px;bottom:20px;justify-content:center}

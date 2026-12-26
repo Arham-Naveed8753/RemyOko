@@ -1,0 +1,13 @@
+---
+import { fullName } from '../data/site';
+import Base from '../layouts/Base.astro';
+
+// Phase 2: the address works. Phase 5 builds the page.
+---
+
+<Base title={`About ${fullName}`}>
+  <main class="page">
+    <h1>About {fullName}</h1>
+    <p><a href="/">Back</a></p>
+  </main>
+</Base>

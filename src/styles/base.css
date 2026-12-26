@@ -8,6 +8,7 @@ h1,h2,h3,p,dl,dd,figure{margin:0;color:inherit;font-family:inherit}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:4px}
 :root{--out:cubic-bezier(.2,.8,.2,1)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 svg.logo{display:block;fill:currentColor;overflow:visible}
 
 /* Project and About pages */

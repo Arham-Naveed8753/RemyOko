@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+import { fullName } from '../../data/site';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+// Phase 2: the address works. Phase 4 builds the page.
+const { data } = Astro.props.project;
+---
+
+<Base title={`${data.name}, by ${fullName}`}>
+  <main class="page">
+    <h1>{data.name}</h1>
+    <p>{data.line}</p>
+    <p><a href="/">Back</a></p>
+  </main>
+</Base>

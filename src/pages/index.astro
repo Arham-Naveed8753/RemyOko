@@ -1,34 +1,8 @@
 ---
-import { getCollection } from 'astro:content';
-import { logos } from '../data/logos';
 import { fullName, site } from '../data/site';
 import Base from '../layouts/Base.astro';
-
-// Phase 1: a plain list that proves the content works. The board replaces it in phase 2.
-const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 ---
 
 <Base title={`${fullName} portfolio`}>
-  <main>
-    <h1>{fullName}</h1>
-    <p>{site.intro}</p>
-    <ul>
-      {
-        projects.map(({ id, data }) => {
-          const { box, d } = logos[id].word;
-          return (
-            <li>
-              <h2>{data.name}</h2>
-              <svg class="logo" viewBox={box.join(' ')} height="40" aria-hidden="true">
-                <path d={d} />
-              </svg>
-              <p>{data.type}, {data.year}. {data.line}</p>
-              <img src={`/img/card_${id}.webp`} alt={data.object} width="200" height="200" />
-            </li>
-          );
-        })
-      }
-    </ul>
-    <p><a href={`mailto:${site.email}`}>{site.email}</a></p>
-  </main>
+  <h1 class="sr-only">{fullName}, {site.role.toLowerCase()}</h1>
 </Base>

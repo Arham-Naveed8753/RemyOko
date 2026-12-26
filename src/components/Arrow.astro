@@ -1,0 +1,11 @@
+---
+interface Props {
+  back?: boolean;
+}
+
+const { back = false } = Astro.props;
+---
+
+<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d={back ? 'M20 12H4M11 5l-7 7 7 7' : 'M4 12h16M13 5l7 7-7 7'} />
+</svg>

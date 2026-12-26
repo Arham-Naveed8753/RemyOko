@@ -1,0 +1,30 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Arrow from '../Arrow.astro';
+import Wordmark from '../Wordmark.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { id, data } = Astro.props.project;
+---
+
+<article class="plate" data-id={id} data-name={data.name} style={`--bg:${data.bg};--ink:${data.ink}`}>
+  <div class="face"></div>
+  <i class="pin"></i>
+  <div class="txt">
+    <Wordmark id={id} />
+    <div class="info">
+      <h3>{data.line}</h3>
+      <dl>
+        <div><dt>Client</dt><dd>{data.type}</dd></div>
+        <div><dt>Work</dt><dd>{data.scope}</dd></div>
+        <div><dt>Year</dt><dd>{data.year}</dd></div>
+      </dl>
+      <span class="btn">View project <Arrow /></span>
+    </div>
+  </div>
+  <div class="prod"><img src={`/img/card_${id}.webp`} alt="" draggable="false" /></div>
+  <a class="hit" draggable="false" href={`/work/${id}`} aria-label={`${data.name}. ${data.line}`}></a>
+</article>

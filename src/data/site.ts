@@ -1,6 +1,7 @@
 // Everything about the person. Projects live in src/content/projects.
 export const site = {
   name: ['Remy', 'Oko'],
+  role: 'Independent brand designer',
   email: 'arhamnaveed873@gmail.com',
   intro: 'I design brands, packaging and apps for companies that would rather be recognised than explained.',
 } as const;

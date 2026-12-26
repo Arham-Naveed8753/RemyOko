@@ -1,0 +1,45 @@
+---
+import { getCollection } from 'astro:content';
+import '../../styles/board.css';
+import { site } from '../../data/site';
+import BriefForm from './BriefForm.astro';
+import Card from './Card.astro';
+import Nav from './Nav.astro';
+import Steps from './Steps.astro';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const [first, last] = site.name;
+// Only the start page can be shown before the script has placed everything.
+const atStart = Astro.url.pathname === '/';
+---
+
+<div id="home" class:list={[{ 'at-start': atStart }]} transition:persist="home">
+  <div id="board" role="region" aria-label="Portfolio. Follow the line through the projects.">
+    <canvas id="pegs" aria-hidden="true"></canvas>
+    <section id="start" aria-label="Start">
+      <p class="name" aria-hidden="true"><span>{first}</span> <span id="tail">{last}</span></p>
+      <div class="side">
+        <p>{site.intro} <a href="/about">More about me</a></p>
+        <nav id="index" aria-label="Projects">
+          {
+            projects.map(({ id, data }) => (
+              <a href={`/work/${id}`} draggable="false"><b>{data.name}</b><span>{data.type}</span></a>
+            ))
+          }
+        </nav>
+        <small>Sample name and projects</small>
+      </div>
+    </section>
+    <nav id="signs" aria-label="Project board">
+      {projects.map((project) => <Card project={project} />)}
+      <BriefForm />
+    </nav>
+  </div>
+  <p id="over" aria-hidden="true">Projects</p>
+  <Nav />
+  <Steps />
+</div>
+
+<script>
+  import '../../scripts/board/index';
+</script>

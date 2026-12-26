@@ -1,0 +1,10 @@
+---
+import Arrow from '../Arrow.astro';
+---
+
+<button id="go" type="button"><span>Follow the line</span><Arrow /></button>
+<div id="steps" role="group" aria-label="Move along the line">
+  <button id="prev" type="button"><Arrow back /><span></span></button>
+  <span></span>
+  <button id="next" type="button"><span></span><Arrow /></button>
+</div>

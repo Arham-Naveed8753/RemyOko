@@ -1,0 +1,40 @@
+---
+import { brief, site } from '../../data/site';
+import { loopLine } from '../../scripts/loop-line';
+import Arrow from '../Arrow.astro';
+
+const lasso = loopLine({ width: 1000, height: 330, radius: 92 });
+---
+
+<article class="plate brief" data-id="contact" data-name="Start a project" style="--bg:#fff;--ink:#1D1026">
+  <div class="face"></div>
+  <i class="pin"></i>
+  <svg class="lasso" viewBox="0 0 1000 330" aria-hidden="true"><path d={lasso} /></svg>
+  <div class="pitch">
+    <h2>Start a project</h2>
+    <div class="info">
+      <p>Tell me what you’re making, who it’s for and what isn’t working yet. Rough notes are fine. I read every message myself and reply with questions, not a sales deck.</p>
+      <p>Prefer email?<br /><a href={`mailto:${site.email}`}>{site.email}</a></p>
+    </div>
+  </div>
+  <form id="brief" class="info" novalidate>
+    <label for="b-name">Your name<input id="b-name" type="text" autocomplete="name" required /></label>
+    <label for="b-email">Email<input id="b-email" type="email" autocomplete="email" required /></label>
+    <fieldset>
+      <legend>What do you need?</legend>
+      {
+        brief.needs.map((need, i) => (
+          <label class="chip" for={`b-need${i}`}><input id={`b-need${i}`} type="checkbox" value={need} /><span>{need}</span></label>
+        ))
+      }
+    </fieldset>
+    <label for="b-budget">Budget<select id="b-budget">{brief.budgets.map((option) => <option>{option}</option>)}</select></label>
+    <label for="b-when">Timing<select id="b-when">{brief.timings.map((option) => <option>{option}</option>)}</select></label>
+    <label for="b-text" class="full">About the project<textarea id="b-text" required placeholder="We make… and we’re stuck on…"></textarea></label>
+    <div class="full send">
+      <button class="btn" type="submit">Send message <Arrow /></button>
+      <p id="b-err" role="alert"></p>
+    </div>
+  </form>
+  <a class="hit" draggable="false" href="/contact" aria-label="Start a project"></a>
+</article>

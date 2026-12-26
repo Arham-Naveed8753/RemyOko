@@ -1,0 +1,11 @@
+---
+import { logos } from '../data/logos';
+
+interface Props {
+  id: string;
+}
+
+const { box, d } = logos[Astro.props.id].word;
+---
+
+<svg class="logo" viewBox={box.join(' ')} aria-hidden="true"><path d={d} /></svg>
