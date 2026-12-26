@@ -29,3 +29,17 @@ test('every project image and font is served', async ({ request }) => {
   const results = await Promise.all(files.map(async (f) => [f, (await request.get(f)).status()]));
   expect(results.filter(([, status]) => status !== 200)).toEqual([]);
 });
+
+test('every page has a tab icon, and it survives changing page', async ({ page, request }) => {
+  await page.goto('/');
+  const icons = page.locator('link[rel="icon"], link[rel="apple-touch-icon"]');
+  await expect(icons).toHaveCount(3);
+  for (const icon of await icons.all()) {
+    const response = await request.get((await icon.getAttribute('href'))!);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('image/');
+  }
+  await page.locator('#nav').getByText('About').click();
+  await expect(page).toHaveURL('/about');
+  await expect(icons).toHaveCount(3);
+});

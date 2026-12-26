@@ -12,7 +12,7 @@ const output = join(import.meta.dirname, '../.vercel/output');
 const { default: site } = await import('../.vercel/output/functions/_render.func/.vercel/output/server/entry.mjs');
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
-  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
 };
 
 async function file(pathname) {
